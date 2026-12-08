@@ -93,27 +93,256 @@ function soul_get_product_meta(int $post_id): array {
 }
 
 add_action('add_meta_boxes', static function (): void {
-	add_meta_box('soul_product_commerce', __('Commerce', 'soul'), 'soul_render_product_metabox', 'soul_product', 'side', 'high');
+	add_meta_box(
+		'soul_product_commerce',
+		__('Commerce', 'soul'),
+		'soul_render_product_metabox',
+		'soul_product',
+		'normal',
+		'high'
+	);
 });
+
+add_action(
+	'admin_enqueue_scripts',
+	static function (string $hook): void {
+		if (! in_array($hook, ['post.php', 'post-new.php'], true)) {
+			return;
+		}
+		$screen = function_exists('get_current_screen') ? get_current_screen() : null;
+		if (! $screen || $screen->post_type !== 'soul_product') {
+			return;
+		}
+		wp_enqueue_style(
+			'soul-admin-product',
+			SOUL_URI . '/assets/css/admin-product.css',
+			[],
+			SOUL_VERSION
+		);
+		wp_enqueue_script(
+			'soul-admin-product-variants',
+			SOUL_URI . '/assets/js/admin-product-variants.js',
+			[],
+			SOUL_VERSION,
+			true
+		);
+		wp_localize_script(
+			'soul-admin-product-variants',
+			'soulProductVariants',
+			[
+				'i18n' => [
+					'group'       => __('Nhóm biến thể', 'soul'),
+					'groupId'     => __('ID (slug)', 'soul'),
+					'groupLabel'  => __('Nhãn nhóm', 'soul'),
+					'removeGroup' => __('Xóa nhóm', 'soul'),
+					'addValue'   => __('Thêm giá trị', 'soul'),
+					'addGroup'    => __('Thêm nhóm biến thể', 'soul'),
+					'valSlug'     => __('Slug', 'soul'),
+					'valLabel'    => __('Nhãn hiển thị', 'soul'),
+					'valMult'     => __('Hệ số giá', 'soul'),
+					'removeValue' => __('Xóa', 'soul'),
+				],
+			]
+		);
+	}
+);
+
+/**
+ * Sanitize POST variant groups → storage shape.
+ *
+ * @param mixed $raw
+ * @return list<array{id:string,label:string,values:list<array{0:string,1:string,2:float}>}>
+ */
+function soul_sanitize_variant_groups($raw): array {
+	if (! is_array($raw)) {
+		return [];
+	}
+	$out = [];
+	foreach ($raw as $group) {
+		if (! is_array($group)) {
+			continue;
+		}
+		$label = sanitize_text_field((string) ($group['label'] ?? ''));
+		$id    = sanitize_key((string) ($group['id'] ?? ''));
+		if ($id === '' && $label !== '') {
+			$id = sanitize_key(sanitize_title($label));
+		}
+		if ($id === '') {
+			continue;
+		}
+		$values_raw = $group['values'] ?? [];
+		$values     = [];
+		if (is_array($values_raw)) {
+			foreach ($values_raw as $row) {
+				if (! is_array($row)) {
+					continue;
+				}
+				$slug = sanitize_text_field((string) ($row['slug'] ?? ''));
+				$vl   = sanitize_text_field((string) ($row['label'] ?? ''));
+				$mult = (float) ($row['mult'] ?? 0);
+				if ($mult < 0) {
+					$mult = 0.0;
+				}
+				if ($slug === '' && $vl === '') {
+					continue;
+				}
+				if ($slug === '') {
+					$slug = sanitize_title($vl !== '' ? $vl : 'opt');
+				}
+				if ($vl === '') {
+					$vl = $slug;
+				}
+				$values[] = [$slug, $vl, $mult];
+			}
+		}
+		if ($values === [] && $label === '') {
+			continue;
+		}
+		$out[] = [
+			'id'     => $id,
+			'label'  => $label !== '' ? $label : $id,
+			'values' => $values,
+		];
+	}
+	return $out;
+}
+
+/**
+ * Render one value row (PHP seed).
+ *
+ * @param int   $gi
+ * @param int   $vi
+ * @param array{0?:string,1?:string,2?:float|int|string}|null $row
+ */
+function soul_render_variant_value_row(int $gi, int $vi, ?array $row = null): void {
+	$slug = (string) ($row[0] ?? '');
+	$lab  = (string) ($row[1] ?? '');
+	$mult = isset($row[2]) ? (string) $row[2] : '1';
+	?>
+	<tr class="soul-variant-value" data-soul-variant-value>
+		<td>
+			<input type="text" class="widefat" name="soul_variant_groups[<?php echo esc_attr((string) $gi); ?>][values][<?php echo esc_attr((string) $vi); ?>][slug]" value="<?php echo esc_attr($slug); ?>" placeholder="200">
+		</td>
+		<td>
+			<input type="text" class="widefat" name="soul_variant_groups[<?php echo esc_attr((string) $gi); ?>][values][<?php echo esc_attr((string) $vi); ?>][label]" value="<?php echo esc_attr($lab); ?>" placeholder="200 g">
+		</td>
+		<td>
+			<input type="number" class="widefat" name="soul_variant_groups[<?php echo esc_attr((string) $gi); ?>][values][<?php echo esc_attr((string) $vi); ?>][mult]" value="<?php echo esc_attr($mult); ?>" min="0" step="0.01">
+		</td>
+		<td class="soul-variant-value__actions">
+			<button type="button" class="button-link-delete" data-soul-remove-value><?php esc_html_e('Xóa', 'soul'); ?></button>
+		</td>
+	</tr>
+	<?php
+}
+
+/**
+ * Render one variant group card.
+ *
+ * @param int $gi
+ * @param array{id?:string,label?:string,values?:list<array{0:string,1:string,2:float}>}|null $group
+ */
+function soul_render_variant_group(int $gi, ?array $group = null): void {
+	$id     = (string) ($group['id'] ?? '');
+	$label  = (string) ($group['label'] ?? '');
+	$values = is_array($group['values'] ?? null) ? $group['values'] : [];
+	if ($values === []) {
+		$values = [[ '', '', 1 ]];
+	}
+	?>
+	<div class="soul-variant-group" data-soul-variant-group data-index="<?php echo esc_attr((string) $gi); ?>">
+		<div class="soul-variant-group__head">
+			<strong class="soul-variant-group__title"><?php esc_html_e('Nhóm biến thể', 'soul'); ?> <span data-soul-group-num><?php echo esc_html((string) ($gi + 1)); ?></span></strong>
+			<button type="button" class="button-link-delete" data-soul-remove-group><?php esc_html_e('Xóa nhóm', 'soul'); ?></button>
+		</div>
+		<div class="soul-variant-group__meta">
+			<p>
+				<label><?php esc_html_e('ID (slug)', 'soul'); ?>
+					<input type="text" class="widefat" name="soul_variant_groups[<?php echo esc_attr((string) $gi); ?>][id]" value="<?php echo esc_attr($id); ?>" placeholder="w">
+				</label>
+			</p>
+			<p>
+				<label><?php esc_html_e('Nhãn nhóm', 'soul'); ?>
+					<input type="text" class="widefat" name="soul_variant_groups[<?php echo esc_attr((string) $gi); ?>][label]" value="<?php echo esc_attr($label); ?>" placeholder="<?php esc_attr_e('Trọng lượng', 'soul'); ?>">
+				</label>
+			</p>
+		</div>
+		<table class="widefat striped soul-variant-values">
+			<thead>
+				<tr>
+					<th><?php esc_html_e('Slug', 'soul'); ?></th>
+					<th><?php esc_html_e('Nhãn hiển thị', 'soul'); ?></th>
+					<th><?php esc_html_e('Hệ số giá', 'soul'); ?></th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody data-soul-values-body>
+				<?php foreach ($values as $vi => $row) : ?>
+					<?php soul_render_variant_value_row($gi, (int) $vi, is_array($row) ? $row : null); ?>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		<p>
+			<button type="button" class="button" data-soul-add-value><?php esc_html_e('Thêm giá trị', 'soul'); ?></button>
+		</p>
+	</div>
+	<?php
+}
 
 function soul_render_product_metabox(\WP_Post $post): void {
 	wp_nonce_field('soul_product_meta', 'soul_product_meta_nonce');
-	$m = soul_get_product_meta((int) $post->ID);
+	$m        = soul_get_product_meta((int) $post->ID);
+	$variants = is_array($m['variants']) ? $m['variants'] : [];
+	if ($variants === []) {
+		$variants = [
+			[
+				'id'     => 'w',
+				'label'  => 'Trọng lượng',
+				'values' => [
+					['200', '200 g', 1],
+					['500', '500 g', 2.3],
+				],
+			],
+		];
+	}
 	?>
-	<p><label><?php esc_html_e('Price (VND)', 'soul'); ?><br>
-		<input type="number" name="soul_price" value="<?php echo esc_attr((string) $m['price']); ?>" class="widefat" min="0" step="1000"></label></p>
-	<p><label><?php esc_html_e('SKU / handle', 'soul'); ?><br>
-		<input type="text" name="soul_sku" value="<?php echo esc_attr($m['sku']); ?>" class="widefat"></label></p>
-	<p><label><?php esc_html_e('Badge', 'soul'); ?><br>
-		<input type="text" name="soul_badge" value="<?php echo esc_attr($m['badge']); ?>" class="widefat"></label></p>
-	<p><label><?php esc_html_e('Tasting notes', 'soul'); ?><br>
-		<input type="text" name="soul_notes" value="<?php echo esc_attr($m['notes']); ?>" class="widefat"></label></p>
-	<p><label><?php esc_html_e('Meta chain', 'soul'); ?><br>
-		<input type="text" name="soul_meta_chain" value="<?php echo esc_attr($m['meta_chain']); ?>" class="widefat"></label></p>
-	<p><label><input type="checkbox" name="soul_in_stock" value="1" <?php checked($m['in_stock']); ?>> <?php esc_html_e('In stock', 'soul'); ?></label></p>
-	<p><label><input type="checkbox" name="soul_quote_only" value="1" <?php checked($m['quote_only']); ?>> <?php esc_html_e('Quote only (green / wholesale)', 'soul'); ?></label></p>
-	<p><label><?php esc_html_e('Variants JSON', 'soul'); ?><br>
-		<textarea name="soul_variants" rows="8" class="widefat code"><?php echo esc_textarea(wp_json_encode($m['variants'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)); ?></textarea></label></p>
+	<div class="soul-product-commerce">
+		<div class="soul-product-commerce__grid">
+			<p><label><?php esc_html_e('Price (VND)', 'soul'); ?><br>
+				<input type="number" name="soul_price" value="<?php echo esc_attr((string) $m['price']); ?>" class="widefat" min="0" step="1000"></label></p>
+			<p><label><?php esc_html_e('SKU / handle', 'soul'); ?><br>
+				<input type="text" name="soul_sku" value="<?php echo esc_attr($m['sku']); ?>" class="widefat"></label></p>
+			<p><label><?php esc_html_e('Badge', 'soul'); ?><br>
+				<input type="text" name="soul_badge" value="<?php echo esc_attr($m['badge']); ?>" class="widefat"></label></p>
+			<p><label><?php esc_html_e('Tasting notes', 'soul'); ?><br>
+				<input type="text" name="soul_notes" value="<?php echo esc_attr($m['notes']); ?>" class="widefat"></label></p>
+			<p class="soul-product-commerce__span2"><label><?php esc_html_e('Meta chain', 'soul'); ?><br>
+				<input type="text" name="soul_meta_chain" value="<?php echo esc_attr($m['meta_chain']); ?>" class="widefat"></label></p>
+			<p><label><input type="checkbox" name="soul_in_stock" value="1" <?php checked($m['in_stock']); ?>> <?php esc_html_e('In stock', 'soul'); ?></label></p>
+			<p><label><input type="checkbox" name="soul_quote_only" value="1" <?php checked($m['quote_only']); ?>> <?php esc_html_e('Quote only (green / wholesale)', 'soul'); ?></label></p>
+		</div>
+
+		<div class="soul-variants" id="soul-variants-editor">
+			<h3 class="soul-variants__heading"><?php esc_html_e('Biến thể sản phẩm', 'soul'); ?></h3>
+			<p class="description"><?php esc_html_e('Thêm nhóm (vd. Trọng lượng, Phân loại) và các giá trị. Hệ số giá nhân với Price gốc trên PDP.', 'soul'); ?></p>
+			<div id="soul-variant-groups" data-soul-variant-groups>
+				<?php foreach ($variants as $gi => $group) : ?>
+					<?php soul_render_variant_group((int) $gi, is_array($group) ? $group : null); ?>
+				<?php endforeach; ?>
+			</div>
+			<p>
+				<button type="button" class="button button-primary" id="soul-add-variant-group" data-soul-add-group><?php esc_html_e('Thêm nhóm biến thể', 'soul'); ?></button>
+			</p>
+			<template id="soul-variant-group-tpl">
+				<?php soul_render_variant_group(9999, ['id' => '', 'label' => '', 'values' => [['', '', 1]]]); ?>
+			</template>
+			<template id="soul-variant-value-tpl">
+				<table><tbody>
+					<?php soul_render_variant_value_row(9999, 9999, ['', '', 1]); ?>
+				</tbody></table>
+			</template>
+		</div>
+	</div>
 	<?php
 }
 
@@ -136,13 +365,9 @@ add_action('save_post_soul_product', static function (int $post_id): void {
 	update_post_meta($post_id, 'soul_in_stock', isset($_POST['soul_in_stock']) ? '1' : '0');
 	update_post_meta($post_id, 'soul_quote_only', isset($_POST['soul_quote_only']) ? '1' : '0');
 
-	$variants = wp_unslash($_POST['soul_variants'] ?? '');
-	if (is_string($variants) && $variants !== '') {
-		$decoded = json_decode($variants, true);
-		if (is_array($decoded)) {
-			update_post_meta($post_id, 'soul_variants', wp_json_encode($decoded, JSON_UNESCAPED_UNICODE));
-		}
-	}
+	$raw = isset($_POST['soul_variant_groups']) ? wp_unslash($_POST['soul_variant_groups']) : [];
+	$clean = soul_sanitize_variant_groups($raw);
+	update_post_meta($post_id, 'soul_variants', wp_json_encode($clean, JSON_UNESCAPED_UNICODE));
 });
 
 /** Archive filters: in_stock + sort. */

@@ -23,7 +23,12 @@ declare(strict_types=1);
  *   promo_codes_raw:string,
  *   pickup_from_spaces:bool,
  *   pickup_stores:array<string,array{name:string,addr:string}>,
- *   email_on_status_change:bool
+ *   email_on_status_change:bool,
+ *   email_customer_on_order:bool,
+ *   crm_ltv_silver:int,
+ *   crm_ltv_gold:int,
+ *   crm_days_at_risk:int,
+ *   crm_days_dormant:int
  * }
  */
 function soul_checkout_settings(): array {
@@ -76,9 +81,21 @@ function soul_checkout_settings(): array {
 		'shipping_exp_fee'   => max(0, (int) ($raw['shipping_exp_fee'] ?? 50000)),
 		'promo_codes'        => $promos,
 		'promo_codes_raw'    => $promo_raw,
-		'pickup_from_spaces'      => ! empty($raw['pickup_from_spaces']),
-		'pickup_stores'           => $stores,
-		'email_on_status_change'  => ! empty($raw['email_on_status_change']),
+		'pickup_from_spaces'       => ! empty($raw['pickup_from_spaces']),
+		'pickup_stores'            => $stores,
+		'email_on_status_change'   => ! empty($raw['email_on_status_change']),
+		// Default ON until explicitly saved off.
+		'email_customer_on_order'  => ! array_key_exists('email_customer_on_order', $raw) || ! empty($raw['email_customer_on_order']),
+		'crm_ltv_silver'           => max(0, (int) ($raw['crm_ltv_silver'] ?? 1000000)),
+		'crm_ltv_gold'             => max(
+			max(0, (int) ($raw['crm_ltv_silver'] ?? 1000000)) + 1,
+			(int) ($raw['crm_ltv_gold'] ?? 5000000)
+		),
+		'crm_days_at_risk'         => max(1, (int) ($raw['crm_days_at_risk'] ?? 90)),
+		'crm_days_dormant'         => max(
+			max(1, (int) ($raw['crm_days_at_risk'] ?? 90)) + 1,
+			(int) ($raw['crm_days_dormant'] ?? 180)
+		),
 	];
 }
 
@@ -210,8 +227,19 @@ function soul_checkout_sanitize_settings($input): array {
 		'shipping_exp_fee'   => max(0, (int) ($input['shipping_exp_fee'] ?? 50000)),
 		'promo_codes_raw'    => sanitize_textarea_field($promo),
 		'promo_codes'             => soul_checkout_parse_promo_codes($promo),
-		'pickup_from_spaces'      => ! empty($input['pickup_from_spaces']),
-		'email_on_status_change'  => ! empty($input['email_on_status_change']),
+		'pickup_from_spaces'       => ! empty($input['pickup_from_spaces']),
+		'email_on_status_change'   => ! empty($input['email_on_status_change']),
+		'email_customer_on_order'  => ! empty($input['email_customer_on_order']),
+		'crm_ltv_silver'           => max(0, (int) ($input['crm_ltv_silver'] ?? 1000000)),
+		'crm_ltv_gold'             => max(
+			max(0, (int) ($input['crm_ltv_silver'] ?? 1000000)) + 1,
+			(int) ($input['crm_ltv_gold'] ?? 5000000)
+		),
+		'crm_days_at_risk'         => max(1, (int) ($input['crm_days_at_risk'] ?? 90)),
+		'crm_days_dormant'         => max(
+			max(1, (int) ($input['crm_days_at_risk'] ?? 90)) + 1,
+			(int) ($input['crm_days_dormant'] ?? 180)
+		),
 	];
 }
 
@@ -310,6 +338,37 @@ function soul_checkout_render_settings_page(): void {
 							<input type="checkbox" name="soul_checkout_settings[email_on_status_change]" value="1" <?php checked(! empty($s['email_on_status_change'])); ?>>
 							<?php esc_html_e('Gửi email admin mỗi khi trạng thái đơn thay đổi (mặc định tắt)', 'soul'); ?>
 						</label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e('Email xác nhận cho khách', 'soul'); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="soul_checkout_settings[email_customer_on_order]" value="1" <?php checked(! empty($s['email_customer_on_order'])); ?>>
+							<?php esc_html_e('Gửi email xác nhận đơn (mã đơn + tóm tắt) cho khách khi đặt hàng (mặc định bật)', 'soul'); ?>
+						</label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e('CRM — ngưỡng LTV', 'soul'); ?></th>
+					<td>
+						<label for="soul-crm-silver"><?php esc_html_e('Silver từ (VND)', 'soul'); ?></label>
+						<input type="number" class="regular-text" id="soul-crm-silver" name="soul_checkout_settings[crm_ltv_silver]" value="<?php echo esc_attr((string) $s['crm_ltv_silver']); ?>" min="0" step="100000">
+						<br><br>
+						<label for="soul-crm-gold"><?php esc_html_e('Gold từ (VND)', 'soul'); ?></label>
+						<input type="number" class="regular-text" id="soul-crm-gold" name="soul_checkout_settings[crm_ltv_gold]" value="<?php echo esc_attr((string) $s['crm_ltv_gold']); ?>" min="0" step="100000">
+						<p class="description"><?php esc_html_e('Dưới Silver = Bronze. Dùng để phân hạng khách trên CRM (tính từ tổng đơn không hủy).', 'soul'); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e('CRM — vòng đời (ngày)', 'soul'); ?></th>
+					<td>
+						<label for="soul-crm-risk"><?php esc_html_e('At risk sau (ngày không mua)', 'soul'); ?></label>
+						<input type="number" class="small-text" id="soul-crm-risk" name="soul_checkout_settings[crm_days_at_risk]" value="<?php echo esc_attr((string) $s['crm_days_at_risk']); ?>" min="1" step="1">
+						<br><br>
+						<label for="soul-crm-dormant"><?php esc_html_e('Dormant sau (ngày không mua)', 'soul'); ?></label>
+						<input type="number" class="small-text" id="soul-crm-dormant" name="soul_checkout_settings[crm_days_dormant]" value="<?php echo esc_attr((string) $s['crm_days_dormant']); ?>" min="2" step="1">
+						<p class="description"><?php esc_html_e('Chỉ áp dụng khách ≥ 2 đơn. Mặc định: at risk &gt; 90 ngày, dormant &gt; 180 ngày.', 'soul'); ?></p>
 					</td>
 				</tr>
 			</table>

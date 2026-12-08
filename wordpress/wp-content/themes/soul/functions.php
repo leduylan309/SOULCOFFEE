@@ -11,7 +11,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-define('SOUL_VERSION', '2.3.0');
+define('SOUL_VERSION', '2.5.1');
 define('SOUL_DIR', get_template_directory());
 define('SOUL_URI', get_template_directory_uri());
 
@@ -29,6 +29,8 @@ require_once SOUL_DIR . '/inc/shop.php';
 require_once SOUL_DIR . '/inc/order-helpers.php';
 require_once SOUL_DIR . '/inc/cpt-order.php';
 require_once SOUL_DIR . '/inc/admin-orders.php';
+require_once SOUL_DIR . '/inc/admin-crm.php';
+require_once SOUL_DIR . '/inc/admin-dashboard.php';
 require_once SOUL_DIR . '/inc/cpt-space.php';
 require_once SOUL_DIR . '/inc/blog.php';
 require_once SOUL_DIR . '/inc/blog-editor.php';

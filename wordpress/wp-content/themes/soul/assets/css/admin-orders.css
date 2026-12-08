@@ -16,6 +16,9 @@
 .soul-badge--cancelled { background: #f3f4f6; color: #6b7280; }
 .soul-badge--paid { background: #d1fae5; color: #065f46; }
 .soul-badge--unpaid { background: #fee2e2; color: #991b1b; }
+.soul-badge--cod-pending { background: #ffedd5; color: #9a3412; }
+.soul-badge--cod-collected { background: #d1fae5; color: #065f46; }
+.soul-badge--cod-failed { background: #f3f4f6; color: #6b7280; }
 
 .soul-order-cust { line-height: 1.45; }
 .soul-order-cust a { text-decoration: none; }
@@ -35,9 +38,10 @@ body.post-type-soul_order.edit-php .tablenav.top {
   height: auto;
   padding-bottom: 8px;
 }
-.soul-order-ops-banner {
-  display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.4fr);
+.soul-order-ops-banner,
+.soul-order-ops-banner--stack {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
   flex: 0 0 100%;
   width: 100%;
@@ -49,16 +53,57 @@ body.post-type-soul_order.edit-php .tablenav.top {
   border-top: 1px solid #c3c4c7;
   clear: both;
 }
+.soul-order-need__title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #646970;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.soul-order-need__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.soul-order-need__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  padding: 14px 16px;
+  text-decoration: none;
+  color: #1d2327;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  min-height: 72px;
+}
+.soul-order-need__tile:hover,
+.soul-order-need__tile.is-current {
+  border-color: #8e4b33;
+  box-shadow: 0 0 0 1px #8e4b33;
+}
+.soul-order-need__n {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.soul-order-need__l {
+  font-size: 12px;
+  color: #646970;
+}
 .soul-order-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
 }
 .soul-order-kpi {
   background: #fff;
   border: 1px solid #c3c4c7;
   border-radius: 6px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 .soul-order-kpi__label {
@@ -73,7 +118,7 @@ body.post-type-soul_order.edit-php .tablenav.top {
   color: #1d2327;
 }
 .soul-order-kpi__rev {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   margin-top: 4px;
 }
@@ -82,12 +127,17 @@ body.post-type-soul_order.edit-php .tablenav.top {
   color: #646970;
   margin-top: 4px;
 }
+.soul-order-chart-panel {
+  width: 100%;
+}
 .soul-order-chart-wrap {
   background: #fff;
   border: 1px solid #c3c4c7;
   border-radius: 6px;
-  padding: 10px 12px;
-  height: 160px;
+  padding: 14px 16px;
+  height: 260px;
+  width: 100%;
+  box-sizing: border-box;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 
@@ -122,6 +172,100 @@ body.post-type-soul_order.edit-php .tablenav.top {
   gap: 4px;
   font-weight: 600;
 }
+.soul-order-admin__check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px !important;
+  font-weight: 500 !important;
+  margin-top: 18px;
+}
+.soul-order-crm-side {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #c3c4c7;
+}
+.soul-order-crm-side p {
+  margin: 6px 0 0;
+}
+.soul-crm-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 16px;
+}
+.soul-crm-debt-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.soul-crm-table .soul-badge {
+  margin-left: 0;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.soul-crm-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 220px));
+  gap: 10px;
+  margin: 16px 0;
+}
+.soul-crm-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.soul-crm-summary__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  padding: 10px 12px;
+  text-decoration: none;
+  color: #1d2327;
+}
+.soul-crm-summary__tile:hover,
+.soul-crm-summary__tile.is-current {
+  border-color: #8e4b33;
+  box-shadow: 0 0 0 1px #8e4b33;
+}
+.soul-crm-summary__n {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.soul-crm-summary__l {
+  font-size: 11px;
+  color: #646970;
+}
+.soul-crm-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+  max-width: 960px;
+}
+.soul-crm-tags-cell .soul-badge {
+  margin: 2px 4px 2px 0;
+  display: inline-block;
+}
+.soul-badge--tier-bronze { background: #f5e6d3; color: #7c4a1a; }
+.soul-badge--tier-silver { background: #e5e7eb; color: #374151; }
+.soul-badge--tier-gold { background: #fef3c7; color: #92400e; }
+.soul-badge--life-new { background: #e8f0fe; color: #1a56db; }
+.soul-badge--life-returning { background: #d1fae5; color: #065f46; }
+.soul-badge--life-at_risk { background: #ffedd5; color: #9a3412; }
+.soul-badge--life-dormant { background: #f3f4f6; color: #6b7280; }
+.soul-badge--tag-debt { background: #fee2e2; color: #991b1b; }
+.soul-badge--tag-cod { background: #ffedd5; color: #9a3412; }
+.soul-badge--tag-bank { background: #e0e7ff; color: #3730a3; }
+.soul-badge--tag-pickup { background: #dbeafe; color: #1e40af; }
+.soul-badge--tag-intl { background: #ede9fe; color: #5b21b6; }
+.soul-badge--tag-cancel_heavy { background: #f3f4f6; color: #4b5563; }
 .soul-order-admin__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -222,12 +366,111 @@ body.post-type-soul_order.edit-php .tablenav.top {
 }
 
 @media (max-width: 1100px) {
-  .soul-order-ops-banner {
-    grid-template-columns: 1fr;
+  .soul-order-need__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 782px) {
-  .soul-order-kpis {
+  .soul-order-need__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .soul-order-kpis,
+  .soul-crm-detail-kpis {
     grid-template-columns: 1fr;
   }
+  .soul-order-chart-wrap {
+    height: 220px;
+  }
+}
+
+/* WP Dashboard widgets */
+.soul-dash-ops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soul-dash-ops li {
+  margin: 0;
+  border-bottom: 1px solid #f0f0f1;
+}
+.soul-dash-ops li:last-child {
+  border-bottom: 0;
+}
+.soul-dash-ops a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  text-decoration: none;
+  color: #1d2327;
+}
+.soul-dash-ops a:hover {
+  color: #8e4b33;
+}
+.soul-dash-ops__n {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 2ch;
+  text-align: right;
+}
+.soul-dash-rev {
+  display: grid;
+  gap: 10px;
+}
+.soul-dash-rev__row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 8px;
+  align-items: start;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f0f1;
+}
+.soul-dash-rev__row:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.soul-dash-rev__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #646970;
+  font-weight: 600;
+  padding-top: 2px;
+}
+.soul-dash-rev__meta {
+  font-size: 12px;
+  color: #646970;
+  margin-top: 2px;
+}
+.soul-dash-rev__money {
+  font-size: 16px;
+  font-weight: 600;
+}
+.soul-dash-recent {
+  width: 100%;
+  border-collapse: collapse;
+}
+.soul-dash-recent th,
+.soul-dash-recent td {
+  padding: 8px 6px;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f1;
+  vertical-align: top;
+}
+.soul-dash-recent th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #646970;
+}
+.soul-dash-recent__cust {
+  display: block;
+  font-size: 12px;
+  color: #646970;
+}
+.soul-dash-footer {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #f0f0f1;
 }

@@ -115,6 +115,12 @@ function soul_create_order(array $data) {
 	$meta = [
 		'soul_status'          => 'new',
 		'soul_payment_status'  => 'unpaid',
+		'soul_cod_status'      => function_exists( 'soul_order_default_cod_status' )
+			? soul_order_default_cod_status( $payment )
+			: ( $payment === 'cod' ? 'pending' : 'na' ),
+		'soul_assign_store'    => '',
+		'soul_assign_user'     => 0,
+		'soul_verified'        => 0,
 		'soul_tracking'        => '',
 		'soul_admin_notes'     => '',
 		'soul_customer'        => [
@@ -163,6 +169,10 @@ function soul_create_order(array $data) {
 		$body_lines[] = sprintf('%dx %s (%s) — %s₫', $line['qty'], $line['name'], $line['variant'], number_format($line['price'], 0, ',', '.'));
 	}
 	wp_mail($admin_email, $subject, implode("\n", $body_lines));
+
+	if (function_exists('soul_order_email_customer_confirmation')) {
+		soul_order_email_customer_confirmation((int) $order_id);
+	}
 
 	return $order_id;
 }

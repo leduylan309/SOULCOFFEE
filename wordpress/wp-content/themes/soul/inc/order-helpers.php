@@ -33,6 +33,20 @@ function soul_order_payment_statuses(): array {
 }
 
 /**
+ * COD collection statuses (non-COD orders use `na`).
+ *
+ * @return array<string,string>
+ */
+function soul_order_cod_statuses(): array {
+	return [
+		'na'        => __( '—', 'soul' ),
+		'pending'   => __( 'COD chưa thu', 'soul' ),
+		'collected' => __( 'COD đã thu', 'soul' ),
+		'failed'    => __( 'COD không thu được', 'soul' ),
+	];
+}
+
+/**
  * @return array<string,string>
  */
 function soul_order_payment_methods(): array {
@@ -102,8 +116,39 @@ function soul_order_get_payment_status( int $post_id ): string {
 	return $raw === 'paid' ? 'paid' : 'unpaid';
 }
 
+function soul_order_normalize_cod_status( string $status ): string {
+	$status = strtolower( trim( $status ) );
+	$allowed = array_keys( soul_order_cod_statuses() );
+	return in_array( $status, $allowed, true ) ? $status : 'na';
+}
+
+function soul_order_cod_status_label( string $status ): string {
+	$status = soul_order_normalize_cod_status( $status );
+	$map    = soul_order_cod_statuses();
+	return $map[ $status ] ?? $status;
+}
+
+function soul_order_get_cod_status( int $post_id ): string {
+	$raw = soul_order_normalize_cod_status( (string) get_post_meta( $post_id, 'soul_cod_status', true ) );
+	$payment = strtolower( (string) get_post_meta( $post_id, 'soul_payment', true ) );
+	if ( $payment !== 'cod' ) {
+		return 'na';
+	}
+	if ( $raw === 'na' ) {
+		return soul_order_get_payment_status( $post_id ) === 'paid' ? 'collected' : 'pending';
+	}
+	return $raw;
+}
+
 /**
- * Echo a status/payment badge.
+ * Default COD status when creating / syncing an order.
+ */
+function soul_order_default_cod_status( string $payment_method ): string {
+	return strtolower( $payment_method ) === 'cod' ? 'pending' : 'na';
+}
+
+/**
+ * Echo a status/payment/COD badge.
  */
 function soul_order_badge( string $kind, string $value ): void {
 	if ( $kind === 'status' ) {
@@ -113,6 +158,19 @@ function soul_order_badge( string $kind, string $value ): void {
 			'<span class="soul-badge soul-badge--status soul-badge--%s">%s</span>',
 			esc_attr( $value ),
 			esc_html( $label )
+		);
+		return;
+	}
+	if ( $kind === 'cod' ) {
+		$value = soul_order_normalize_cod_status( $value );
+		if ( $value === 'na' ) {
+			echo '<span class="description">—</span>';
+			return;
+		}
+		printf(
+			'<span class="soul-badge soul-badge--cod soul-badge--cod-%s">%s</span>',
+			esc_attr( $value ),
+			esc_html( soul_order_cod_status_label( $value ) )
 		);
 		return;
 	}
@@ -138,6 +196,84 @@ function soul_order_append_admin_note( int $post_id, string $note ): void {
 	$prev = (string) get_post_meta( $post_id, 'soul_admin_notes', true );
 	$next = $prev === '' ? $line : $prev . "\n" . $line;
 	update_post_meta( $post_id, 'soul_admin_notes', $next );
+}
+
+/**
+ * Email customer an order confirmation (plain text).
+ */
+function soul_order_email_customer_confirmation( int $order_id ): bool {
+	$settings = function_exists( 'soul_checkout_settings' ) ? soul_checkout_settings() : [];
+	if ( empty( $settings['email_customer_on_order'] ) ) {
+		return false;
+	}
+
+	$customer = get_post_meta( $order_id, 'soul_customer', true );
+	if ( ! is_array( $customer ) ) {
+		return false;
+	}
+	$email = sanitize_email( (string) ( $customer['email'] ?? '' ) );
+	if ( $email === '' || ! is_email( $email ) ) {
+		return false;
+	}
+
+	$code     = (string) get_post_meta( $order_id, 'soul_order_code', true );
+	$name     = (string) ( $customer['name'] ?? '' );
+	$payment  = (string) get_post_meta( $order_id, 'soul_payment', true );
+	$shipping = get_post_meta( $order_id, 'soul_shipping', true );
+	$items    = get_post_meta( $order_id, 'soul_items', true );
+	$total    = (int) get_post_meta( $order_id, 'soul_total', true );
+	$ship_method = is_array( $shipping ) ? (string) ( $shipping['method'] ?? '' ) : '';
+	$ship_fee    = is_array( $shipping ) ? (int) ( $shipping['fee'] ?? 0 ) : 0;
+
+	$lines = [];
+	$lines[] = $name !== ''
+		? sprintf( /* translators: %s customer name */ __( 'Xin chào %s,', 'soul' ), $name )
+		: __( 'Xin chào,', 'soul' );
+	$lines[] = '';
+	$lines[] = sprintf(
+		/* translators: %s order code */
+		__( 'Soul đã nhận đơn %s. Cảm ơn bạn đã đặt hàng.', 'soul' ),
+		$code !== '' ? $code : ( 'SOUL-' . $order_id )
+	);
+	$lines[] = '';
+	$lines[] = __( 'Chi tiết đơn:', 'soul' );
+	if ( is_array( $items ) ) {
+		foreach ( $items as $line ) {
+			if ( ! is_array( $line ) ) {
+				continue;
+			}
+			$qty  = max( 1, (int) ( $line['qty'] ?? 1 ) );
+			$unit = (int) ( $line['price'] ?? 0 );
+			$lines[] = sprintf(
+				'· %dx %s%s — %s',
+				$qty,
+				(string) ( $line['name'] ?? '' ),
+				! empty( $line['variant'] ) ? ' (' . $line['variant'] . ')' : '',
+				soul_format_money( $unit * $qty )
+			);
+		}
+	}
+	$lines[] = '';
+	$lines[] = __( 'Thanh toán', 'soul' ) . ': ' . soul_order_payment_label( $payment );
+	$lines[] = __( 'Giao hàng', 'soul' ) . ': ' . soul_order_shipping_label( $ship_method );
+	if ( in_array( $ship_method, [ 'intl', 'arrange' ], true ) ) {
+		$lines[] = __( 'Phí giao hàng: Soul sẽ báo phí và thời gian giao để bạn xác nhận trước khi thanh toán / giao.', 'soul' );
+	} elseif ( $ship_fee > 0 ) {
+		$lines[] = __( 'Phí giao hàng', 'soul' ) . ': ' . soul_format_money( $ship_fee );
+	}
+	$lines[] = __( 'Tổng cộng', 'soul' ) . ': ' . soul_format_money( $total );
+	$lines[] = '';
+	$lines[] = __( 'Soul sẽ liên hệ xác nhận trong giờ làm việc. Nếu cần hỗ trợ, hãy trả lời email này hoặc gọi hotline trên website.', 'soul' );
+	$lines[] = '';
+	$lines[] = '— Soul Fine Robusta';
+
+	$subj = sprintf(
+		/* translators: %s order code */
+		__( '[SOUL] Xác nhận đơn %s', 'soul' ),
+		$code !== '' ? $code : ( 'SOUL-' . $order_id )
+	);
+
+	return (bool) wp_mail( $email, $subj, implode( "\n", $lines ) );
 }
 
 /**
@@ -259,6 +395,102 @@ function soul_order_paperwork_type_label( string $mime, string $url = '' ): stri
 	}
 	$ext = strtoupper( pathinfo( wp_parse_url( $url, PHP_URL_PATH ) ?: '', PATHINFO_EXTENSION ) );
 	return $ext !== '' ? $ext : 'FILE';
+}
+
+/**
+ * Ops queue counts for “Cần xử lý” tiles.
+ *
+ * @return array{unpaid:int,undelivered:int,shipping:int,cod_pending:int,cancelled:int}
+ */
+function soul_order_ops_counts(): array {
+	$out = [
+		'unpaid'      => 0,
+		'undelivered' => 0,
+		'shipping'    => 0,
+		'cod_pending' => 0,
+		'cancelled'   => 0,
+	];
+	$q = new WP_Query(
+		[
+			'post_type'      => 'soul_order',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+		]
+	);
+	foreach ( $q->posts as $pid ) {
+		$pid    = (int) $pid;
+		$status = soul_order_get_status( $pid );
+		if ( $status === 'cancelled' ) {
+			$out['cancelled']++;
+			continue;
+		}
+		if ( soul_order_get_payment_status( $pid ) === 'unpaid' ) {
+			$out['unpaid']++;
+		}
+		if ( in_array( $status, [ 'new', 'confirmed' ], true ) ) {
+			$out['undelivered']++;
+		}
+		if ( $status === 'shipping' ) {
+			$out['shipping']++;
+		}
+		if ( soul_order_get_cod_status( $pid ) === 'pending' ) {
+			$out['cod_pending']++;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Assignable WP users for order ops (admin / editor / shop_manager).
+ *
+ * @return array<int,string> user_id => display_name
+ */
+function soul_order_assignable_users(): array {
+	$roles = [ 'administrator', 'editor' ];
+	if ( get_role( 'shop_manager' ) ) {
+		$roles[] = 'shop_manager';
+	}
+	$users = get_users(
+		[
+			'role__in' => $roles,
+			'orderby'  => 'display_name',
+			'order'    => 'ASC',
+			'fields'   => [ 'ID', 'display_name' ],
+		]
+	);
+	$out = [];
+	foreach ( $users as $u ) {
+		$out[ (int) $u->ID ] = (string) $u->display_name;
+	}
+	if ( $out === [] ) {
+		foreach ( get_users( [ 'orderby' => 'display_name', 'number' => 50 ] ) as $u ) {
+			$out[ (int) $u->ID ] = (string) $u->display_name;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Pickup store label map.
+ *
+ * @return array<string,string> id => name
+ */
+function soul_order_store_options(): array {
+	if ( ! function_exists( 'soul_checkout_settings' ) ) {
+		return [];
+	}
+	$stores = soul_checkout_settings()['pickup_stores'] ?? [];
+	$out    = [];
+	if ( ! is_array( $stores ) ) {
+		return $out;
+	}
+	foreach ( $stores as $id => $row ) {
+		$name = is_array( $row ) ? (string) ( $row['name'] ?? $id ) : (string) $row;
+		$out[ (string) $id ] = $name;
+	}
+	return $out;
 }
 
 /**

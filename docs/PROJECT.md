@@ -14,7 +14,7 @@
 | | |
 |---|---|
 | Chạy & build | `wordpress/` · theme `soul` |
-| Commerce | CPT product + order · **không Woo** · **không payment gateway** |
+| Commerce | CPT product + order · **không Woo** · **không payment gateway** · Product **Commerce** metabox cột chính (normal): form variants add/xóa (không JSON thô); meta `soul_variants` shape cũ |
 | UI reference | `html/` local only |
 | Rules | `wordpress-pattern-first` |
 
@@ -38,17 +38,37 @@ Theme UI: `soul_t()` + `SoulTheme.i18n` theo `pll_current_language()`.
 
 ### Orders (Đơn hàng) — vận hành
 
-Admin list/detail cho CPT `soul_order` (không Woo).
+Admin list/detail cho CPT `soul_order` (không Woo). Phí ship ops tự báo — không carrier API / không chỉnh phí ship trên đơn trong scope này.
 
 | Field | Values |
 |---|---|
 | `soul_status` | `new` → `confirmed` → `shipping` → `done` \| `cancelled` (legacy `processing` = `confirmed`) |
 | `soul_payment_status` | `unpaid` \| `paid` (tách khỏi fulfillment) |
+| `soul_cod_status` | `na` \| `pending` \| `collected` \| `failed` (chỉ COD; non-COD = `na`) |
+| `soul_assign_store` | pickup store id (Commerce / Spaces) |
+| `soul_assign_user` | WP user ID (admin/editor/shop_manager) |
+| `soul_verified` | `0` \| `1` — đã xác thực liên hệ |
 | Ops meta | `soul_tracking`, `soul_admin_notes`, `soul_paperwork` (attachment IDs — admin only) |
 
-List: filter status/PTTT/thu tiền/ngày, views, bulk, KPI + chart 30 ngày, CSV theo filter.  
-Detail: khách/geo, shipping, VAT, lines + totals, tracking, notes, **paperwork** (Media Library PDF/ảnh — chỉ admin upload).  
-Toggle email khi đổi status: **SOUL Settings → Commerce**.
+List: filter status/PTTT/thu tiền/COD/cửa hàng/người xử lý/ngày; views + khối thống kê **stack full-width** (Cần xử lý 5 tile → KPI 3 cột → chart 30 ngày cao ~260px); bulk status/pay/COD/assign; CSV theo filter.  
+Detail: khách (+ sidebar CRM mới/cũ · LTV), phân công store+user, shipping, VAT, lines + totals, tracking, notes, paperwork.  
+Email: tạo đơn → mail **admin** + mail **xác nhận khách** (toggle `email_customer_on_order`, mặc định bật). Đổi status → mail admin nếu bật `email_on_status_change`. **SOUL Settings → Commerce**.
+
+### WP Admin Dashboard
+
+Ba widget (`inc/admin-dashboard.php`): **Cần xử lý** (link filter ops) · **Doanh thu** (hôm nay / 7d / 30d) · **Đơn gần đây** (8 đơn + link CRM). Không chart trên Dashboard — chart giữ trên list Đơn.
+
+### CRM khách hàng (đơn giản)
+
+Menu **Đơn hàng → Khách hàng** (`soul-customers`): aggregate theo email từ meta đơn (không CPT riêng / không tag tay).
+
+**Phân loại auto** (từ đơn):  
+- Hạng LTV: Bronze / Silver / Gold (ngưỡng **SOUL Settings → Commerce**)  
+- Vòng đời: new · returning · at_risk · dormant (ngày không mua, cấu hình Commerce)  
+- Tags: debt · cod · bank · pickup · intl · cancel_heavy  
+
+List: summary strip (click filter) · filter hạng/vòng đời/tag/tỉnh/nợ · cột AOV/địa bàn · **Xuất CSV**.  
+Detail: hồ sơ phân loại + lịch sử đơn (PTTT/giao). Sidebar chi tiết đơn hiện tier/lifecycle/tags/AOV.
 
 ## Hiện trạng vs BRD
 

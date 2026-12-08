@@ -1,0 +1,66 @@
+/* Product Commerce metabox (normal column) */
+
+.soul-product-commerce__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dcdcde;
+}
+.soul-product-commerce__grid p {
+  margin: 0.4em 0;
+}
+.soul-product-commerce__span2 {
+  grid-column: 1 / -1;
+}
+
+.soul-variants__heading {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.soul-variant-group {
+  background: #f6f7f7;
+  border: 1px solid #dcdcde;
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.soul-variant-group__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.soul-variant-group__meta {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.soul-variant-group__meta p {
+  margin: 0;
+}
+.soul-variant-values {
+  margin: 0 0 10px;
+  background: #fff;
+}
+.soul-variant-values th {
+  font-weight: 600;
+}
+.soul-variant-value__actions {
+  width: 56px;
+  white-space: nowrap;
+}
+.soul-variant-value__actions .button-link-delete {
+  color: #b32d2e;
+}
+
+@media (max-width: 782px) {
+  .soul-product-commerce__grid,
+  .soul-variant-group__meta {
+    grid-template-columns: 1fr;
+  }
+}
