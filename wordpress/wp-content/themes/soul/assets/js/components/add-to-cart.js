@@ -1,8 +1,9 @@
 // <button class="c-btn c-btn--outline" data-component="add-to-cart"
-//         data-product='{"id":"oesp","name":"Origin Espresso","type":"Pha máy","img":"…","price":200000}'>
+//         data-product='{"id":"oesp","name":"Origin Espresso","type":"Pha máy","img":"…","price":200000,"opts":[…]}'>
 import { Component } from '../core/component.js';
 import { cart } from '../services/cart.js';
 import { STATE } from '../core/config.js';
+import { openVariantPicker } from './variant-picker.js';
 
 export default class AddToCart extends Component {
   static defaults = { product: null, openDrawer: false };
@@ -16,6 +17,14 @@ export default class AddToCart extends Component {
         ?.querySelector('.s-home-card__media img, .s-home-soulful__media img, .s-home-soulful__hero img, figure img')
         ?.getAttribute('src');
       const product = { ...this.opts.product, ...(cardImg ? { img: cardImg } : {}), qty: this.qty() };
+
+      // When product has weight/grind (or other) opts, open shared picker instead of direct add.
+      const opts = Array.isArray(product.opts) ? product.opts : [];
+      if (opts.length) {
+        const href = product.url || this.el.closest('a')?.href || '#';
+        if (openVariantPicker(product, href)) return;
+      }
+
       this.el.classList.add(STATE.loading); this.el.disabled = true;
       try { await cart.add(product); if (this.opts.openDrawer) this.emit('cart:open'); }
       finally { this.el.classList.remove(STATE.loading); this.el.disabled = false; }

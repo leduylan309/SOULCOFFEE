@@ -23,6 +23,7 @@ add_action('init', static function (): void {
 		['core/columns', 'tight-10', __('Tight 10px gutter', 'soul')],
 		['core/details', 'faq', __('FAQ', 'soul')],
 		['core/paragraph', 'lead', __('Lead', 'soul')],
+		['core/paragraph', 'justify', __('Justify', 'soul')],
 		['core/paragraph', 'tasting-notes', __('Tasting notes', 'soul')],
 		['core/paragraph', 'meta-chain', __('Meta chain', 'soul')],
 		['core/image', 'ratio-1-1', __('Ratio 1:1', 'soul')],

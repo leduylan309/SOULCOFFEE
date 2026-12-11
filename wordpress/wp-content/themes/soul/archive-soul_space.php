@@ -8,6 +8,12 @@ get_header();
 
 $home = home_url('/');
 $logo = SOUL_URI . '/assets/logo/soul-logo-full-yellow.svg';
+$hub  = function_exists('soul_spaces_hub_copy') ? soul_spaces_hub_copy() : [
+	'title'   => 'Tìm Soul khắp Việt Nam',
+	'intro'   => '',
+	'eyebrow' => 'Soul Specialty Coffee',
+	'crumb'   => 'Cửa hàng',
+];
 
 $spaces = [];
 if (have_posts()) {
@@ -37,16 +43,16 @@ $total = count($spaces);
 <main class="s-space-hub">
 	<section class="s-space-hub-hero" id="top" data-section="spaces-hub-hero" aria-labelledby="hub-h">
 		<nav class="s-space-crumb" aria-label="<?php esc_attr_e('Breadcrumb', 'soul'); ?>">
-			<a href="<?php echo esc_url($home); ?>"><?php esc_html_e('Trang chủ', 'soul'); ?></a>
+			<a href="<?php echo esc_url($home); ?>"><?php echo esc_html(soul_t(['vi' => 'Trang chủ', 'en' => 'Home'])); ?></a>
 			<span class="s-space-crumb__sep" aria-hidden="true">/</span>
-			<span><?php esc_html_e('Cửa hàng', 'soul'); ?></span>
+			<span><?php echo esc_html($hub['crumb']); ?></span>
 		</nav>
 		<div class="s-space-hub-hero__grid">
 			<div>
-				<p class="s-space-eye s-space-eye--bar">Soul Specialty Coffee</p>
-				<h1 class="s-space-hub-hero__title" id="hub-h"><?php esc_html_e('Tìm Soul khắp Việt Nam', 'soul'); ?></h1>
+				<p class="s-space-eye s-space-eye--bar"><?php echo esc_html($hub['eyebrow']); ?></p>
+				<h1 class="s-space-hub-hero__title" id="hub-h"><?php echo esc_html($hub['title']); ?></h1>
 			</div>
-			<p class="s-space-hub-hero__intro"><?php esc_html_e('Năm không gian, mỗi nơi một nhịp riêng: từ vùng nguyên liệu Buôn Ma Thuột đến Sài Gòn, Hà Nội, Đà Nẵng và Bà Nà. Cùng chung một điều: cà phê Việt ở trung tâm trải nghiệm.', 'soul'); ?></p>
+			<p class="s-space-hub-hero__intro"><?php echo esc_html($hub['intro']); ?></p>
 		</div>
 		<?php if ($spaces) : ?>
 			<ul class="s-space-hub-hero__chips">

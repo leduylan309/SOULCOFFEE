@@ -278,6 +278,85 @@ function soul_pll_save_post_translations( array $translations ): void {
 }
 
 /**
+ * Prefill Auto Draft title/content/excerpt when Polylang "+" opens a new translation.
+ *
+ * Polylang Free only syncs metas/taxonomies on from_post+new_lang; block editor
+ * loads from DB so the canvas stays blank without this. Runs before PLL sync @5000.
+ *
+ * @param bool $is_block_editor Whether the post uses the block editor.
+ * @return bool
+ */
+function soul_pll_prefill_new_translation( $is_block_editor ) {
+	global $post;
+	static $done = [];
+
+	if ( empty( $post ) || ! $post instanceof WP_Post || $post->ID <= 0 ) {
+		return $is_block_editor;
+	}
+
+	if ( ! function_exists( 'PLL' ) ) {
+		return $is_block_editor;
+	}
+
+	$pll = PLL();
+	if ( empty( $pll->links ) || ! method_exists( $pll->links, 'get_data_from_new_post_translation_request' ) ) {
+		return $is_block_editor;
+	}
+
+	$context = $pll->links->get_data_from_new_post_translation_request();
+	if ( empty( $context['from_post'] ) || empty( $context['new_lang'] ) ) {
+		return $is_block_editor;
+	}
+
+	$from = $context['from_post'];
+	if ( ! $from instanceof WP_Post ) {
+		return $is_block_editor;
+	}
+
+	if ( ! empty( $done[ $from->ID ] ) ) {
+		return $is_block_editor;
+	}
+	$done[ $from->ID ] = true;
+
+	// Only fill empty Auto Draft (avoid overwriting if something else already wrote content).
+	$content_empty = trim( (string) $post->post_content ) === '';
+	$title_is_auto = $post->post_title === __( 'Auto Draft' ) || $post->post_title === '' || $post->post_title === 'Auto Draft';
+	if ( ! $content_empty && ! $title_is_auto ) {
+		return $is_block_editor;
+	}
+
+	$update = [
+		'ID' => $post->ID,
+	];
+	if ( $title_is_auto && $from->post_title !== '' ) {
+		$update['post_title'] = $from->post_title;
+	}
+	if ( $content_empty && $from->post_content !== '' ) {
+		$update['post_content'] = $from->post_content;
+	}
+	if ( trim( (string) $post->post_excerpt ) === '' && $from->post_excerpt !== '' ) {
+		$update['post_excerpt'] = $from->post_excerpt;
+	}
+
+	if ( count( $update ) === 1 ) {
+		return $is_block_editor;
+	}
+
+	$updated = wp_update_post( wp_slash( $update ), true );
+	if ( is_wp_error( $updated ) ) {
+		return $is_block_editor;
+	}
+
+	$refreshed = get_post( $post->ID );
+	if ( $refreshed instanceof WP_Post ) {
+		$post = $refreshed;
+	}
+
+	return $is_block_editor;
+}
+add_filter( 'use_block_editor_for_post', 'soul_pll_prefill_new_translation', 100 );
+
+/**
  * Duplicate a post as EN translation (content copy; editor can refine).
  *
  * @return int New post ID or 0

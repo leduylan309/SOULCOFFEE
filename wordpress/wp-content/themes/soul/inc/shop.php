@@ -13,106 +13,167 @@ declare(strict_types=1);
  * @return array<string, array{name:string,eyebrow:string,intro:string}>
  */
 function soul_shop_collection_copy(): array {
+	$eyebrow = soul_t(['vi' => 'Bộ sưu tập', 'en' => 'Collection']);
 	return [
 		'all' => [
-			'name'    => __('Tất cả sản phẩm', 'soul'),
-			'eyebrow' => __('Soul Shop', 'soul'),
-			'intro'   => __('Cà phê rang, nhân xanh, phụ kiện và quà tặng từ Soul, rang tại Buôn Ma Thuột.', 'soul'),
+			'name'    => soul_t(['vi' => 'Tất cả sản phẩm', 'en' => 'All products']),
+			'eyebrow' => soul_t(['vi' => 'Soul Shop', 'en' => 'Soul Shop']),
+			'intro'   => soul_t([
+				'vi' => 'Cà phê rang, nhân xanh, phụ kiện và quà tặng từ Soul, rang tại Buôn Ma Thuột.',
+				'en' => 'Roasted coffee, green beans, accessories and gifts from Soul, roasted in Buon Ma Thuot.',
+			]),
 		],
 		'ca-phe-rang' => [
-			'name'    => __('Cà phê rang', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Toàn bộ cà phê rang của Soul: bộ sưu tập mùa vụ, dòng nguyên bản, HORECA và cà phê cho từng cách pha.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê rang', 'en' => 'Roasted coffee']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Toàn bộ cà phê rang của Soul: bộ sưu tập mùa vụ, dòng nguyên bản, HORECA và cà phê cho từng cách pha.',
+				'en' => 'All Soul roasted coffee: seasonal collections, origin lines, HORECA and brew-method selections.',
+			]),
 		],
 		'soulful-flavours' => [
-			'name'    => __('Soulful Collection 2026', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Bộ sưu tập theo mùa: bốn cung bậc Ngọt, Nồng, Thơm, Cay từ những lô Fine Robusta và Specialty mùa vụ 25/26.', 'soul'),
+			'name'    => 'Soulful Collection 2026',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Bộ sưu tập theo mùa: bốn cung bậc Ngọt, Nồng, Thơm, Cay từ những lô Fine Robusta và Specialty mùa vụ 25/26.',
+				'en' => 'Seasonal collection: Sweet, Bold, Aromatic and Spicy from Fine Robusta and Specialty lots of crop 25/26.',
+			]),
 		],
 		'origin-collection' => [
-			'name'    => __('Origin Collection', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Những dòng cà phê nguyên bản của Soul: Fine Robusta Buôn Ma Thuột, Specialty Arabica và House Blend.', 'soul'),
+			'name'    => 'Origin Collection',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Những dòng cà phê nguyên bản của Soul: Fine Robusta Buôn Ma Thuột, Specialty Arabica và House Blend.',
+				'en' => 'Soul origin lines: Fine Robusta Buon Ma Thuot, Specialty Arabica and House Blend.',
+			]),
 		],
 		'ca-phe-chat-luong-cao' => [
-			'name'    => __('Horeca Collection', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Dòng cà phê chất lượng cao, đóng gói 1 kg cho quán, nhà hàng và khách sạn.', 'soul'),
+			'name'    => 'Horeca Collection',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Dòng cà phê chất lượng cao, đóng gói 1 kg cho quán, nhà hàng và khách sạn.',
+				'en' => 'High-quality coffee in 1 kg packs for cafés, restaurants and hotels.',
+			]),
 		],
 		'ca-phe-pha-phin' => [
-			'name'    => __('Cà phê pha phin', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Rang cho phin: đậm, tròn và ngọt hậu, cho tách cà phê Việt quen thuộc.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê pha phin', 'en' => 'Phin coffee']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Rang cho phin: đậm, tròn và ngọt hậu, cho tách cà phê Việt quen thuộc.',
+				'en' => 'Roasted for phin: bold, round and sweet finish for a familiar Vietnamese cup.',
+			]),
 		],
 		'ca-phe-pha-may' => [
-			'name'    => __('Cà phê pha máy', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Rang cho espresso: body dày, crema bền, cân bằng khi pha cùng sữa.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê pha máy', 'en' => 'Espresso coffee']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Rang cho espresso: body dày, crema bền, cân bằng khi pha cùng sữa.',
+				'en' => 'Roasted for espresso: full body, lasting crema, balanced with milk.',
+			]),
 		],
 		'ca-phe-pha-dung-cu' => [
-			'name'    => __('Cà phê pha dụng cụ', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Rang sáng hơn cho pour over, để hương trái cây và độ ngọt rõ ràng.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê pha dụng cụ', 'en' => 'Brew gear coffee']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Rang sáng hơn cho pour over, để hương trái cây và độ ngọt rõ ràng.',
+				'en' => 'Lighter roast for pour-over, with clear fruit notes and sweetness.',
+			]),
 		],
 		'ca-phe-u-lanh-cold-brew' => [
-			'name'    => __('Cà phê ủ lạnh', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Rang riêng cho ủ lạnh: mượt, ngọt và ít đắng.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê ủ lạnh', 'en' => 'Cold brew coffee']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Rang riêng cho ủ lạnh: mượt, ngọt và ít đắng.',
+				'en' => 'Roasted for cold brew: smooth, sweet and low bitterness.',
+			]),
 		],
 		'ca-phe-nuoc-ngoai' => [
-			'name'    => __('Cà phê nước ngoài (Arabica)', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Những lô Arabica đặc sản chọn lọc từ Kenya, Colombia, Nicaragua và Ethiopia, rang bởi Soul.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê nước ngoài (Arabica)', 'en' => 'Imported coffee (Arabica)']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Những lô Arabica đặc sản chọn lọc từ Kenya, Colombia, Nicaragua và Ethiopia, rang bởi Soul.',
+				'en' => 'Selected specialty Arabica lots from Kenya, Colombia, Nicaragua and Ethiopia, roasted by Soul.',
+			]),
 		],
 		'phu-kien' => [
-			'name'    => __('Phụ kiện', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Phin, ly gốm, trà và cacao Việt để hoàn thiện góc cà phê của bạn.', 'soul'),
+			'name'    => soul_t(['vi' => 'Phụ kiện', 'en' => 'Accessories']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Phin, ly gốm, trà và cacao Việt để hoàn thiện góc cà phê của bạn.',
+				'en' => 'Phin, ceramic cups, Vietnamese tea and cacao to complete your coffee corner.',
+			]),
 		],
 		'hop-qua-combo' => [
-			'name'    => __('Hộp quà combo', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Hộp quà 2 món và 4 món kết hợp cà phê, phin và đặc sản Việt.', 'soul'),
+			'name'    => soul_t(['vi' => 'Hộp quà combo', 'en' => 'Gift boxes']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Hộp quà 2 món và 4 món kết hợp cà phê, phin và đặc sản Việt.',
+				'en' => '2-item and 4-item gift boxes combining coffee, phin and Vietnamese specialties.',
+			]),
 		],
 		'ca-phe-nhan-xanh' => [
-			'name'    => __('Cà phê nhân xanh', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Nhân xanh Fine Robusta, Robusta, Arabica và Liberica cho nhà rang. Mẫu 1 kg, 5 kg; trên 60 kg liên hệ báo giá.', 'soul'),
+			'name'    => soul_t(['vi' => 'Cà phê nhân xanh', 'en' => 'Green coffee']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Nhân xanh Fine Robusta, Robusta, Arabica và Liberica cho nhà rang. Mẫu 1 kg, 5 kg; trên 60 kg liên hệ báo giá.',
+				'en' => 'Fine Robusta, Robusta, Arabica and Liberica green beans for roasters. Samples 1 kg, 5 kg; over 60 kg contact for quote.',
+			]),
 		],
 		'fine-robusta' => [
-			'name'    => __('Fine Robusta', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Nhân xanh Fine Robusta TR từ Buôn Ma Thuột, sơ chế và lên men theo từng lô.', 'soul'),
+			'name'    => 'Fine Robusta',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Nhân xanh Fine Robusta TR từ Buôn Ma Thuột, sơ chế và lên men theo từng lô.',
+				'en' => 'Fine Robusta TR green beans from Buon Ma Thuot, processed and fermented by lot.',
+			]),
 		],
 		'high-quality-robusta' => [
-			'name'    => __('High Quality Robusta', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Nhân xanh Robusta chất lượng cao cho nhà rang và sản xuất quy mô.', 'soul'),
+			'name'    => 'High Quality Robusta',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Nhân xanh Robusta chất lượng cao cho nhà rang và sản xuất quy mô.',
+				'en' => 'High-quality Robusta green beans for roasters and larger production.',
+			]),
 		],
 		'specialty-arabica' => [
-			'name'    => __('Specialty Arabica', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Nhân xanh Arabica đặc sản từ Cầu Đất, Lâm Đồng.', 'soul'),
+			'name'    => 'Specialty Arabica',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Nhân xanh Arabica đặc sản từ Cầu Đất, Lâm Đồng.',
+				'en' => 'Specialty Arabica green beans from Cau Dat, Lam Dong.',
+			]),
 		],
 		'high-quality-arabica' => [
-			'name'    => __('High Quality Arabica', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Nhân xanh Arabica chất lượng cao. Danh sách lô đang được cập nhật.', 'soul'),
+			'name'    => 'High Quality Arabica',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Nhân xanh Arabica chất lượng cao. Danh sách lô đang được cập nhật.',
+				'en' => 'High-quality Arabica green beans. Lot list is being updated.',
+			]),
 		],
 		'liberica' => [
-			'name'    => __('Liberica', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Nhân xanh Liberica từ M’Drăk, Đắk Lắk.', 'soul'),
+			'name'    => 'Liberica',
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Nhân xanh Liberica từ M’Drăk, Đắk Lắk.',
+				'en' => 'Liberica green beans from M’Drak, Dak Lak.',
+			]),
 		],
 		'san-pham-noi-bat' => [
-			'name'    => __('Sản phẩm nổi bật', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Những sản phẩm được yêu thích nhất của Soul.', 'soul'),
+			'name'    => soul_t(['vi' => 'Sản phẩm nổi bật', 'en' => 'Featured products']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Những sản phẩm được yêu thích nhất của Soul.',
+				'en' => 'Soul’s most loved products.',
+			]),
 		],
 		'san-pham-moi' => [
-			'name'    => __('Sản phẩm mới', 'soul'),
-			'eyebrow' => __('Bộ sưu tập', 'soul'),
-			'intro'   => __('Mới nhất từ xưởng rang và mùa vụ 25/26.', 'soul'),
+			'name'    => soul_t(['vi' => 'Sản phẩm mới', 'en' => 'New products']),
+			'eyebrow' => $eyebrow,
+			'intro'   => soul_t([
+				'vi' => 'Mới nhất từ xưởng rang và mùa vụ 25/26.',
+				'en' => 'Newest from the roastery and crop 25/26.',
+			]),
 		],
 	];
 }
@@ -130,13 +191,13 @@ function soul_shop_nav_groups(): array {
 
 	$tree = [
 		[
-			'title' => __('Cửa hàng', 'soul'),
+			'title' => soul_t(['vi' => 'Cửa hàng', 'en' => 'Shop']),
 			'items' => [
 				['slug' => null, 'depth' => 0],
 			],
 		],
 		[
-			'title' => __('Danh mục', 'soul'),
+			'title' => soul_t(['vi' => 'Danh mục', 'en' => 'Categories']),
 			'items' => [
 				['slug' => 'ca-phe-rang', 'depth' => 0],
 				['slug' => 'soulful-flavours', 'depth' => 1],

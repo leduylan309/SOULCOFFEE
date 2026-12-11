@@ -320,6 +320,11 @@ function soul_render_product_metabox(\WP_Post $post): void {
 				<input type="text" name="soul_meta_chain" value="<?php echo esc_attr($m['meta_chain']); ?>" class="widefat"></label></p>
 			<p><label><input type="checkbox" name="soul_in_stock" value="1" <?php checked($m['in_stock']); ?>> <?php esc_html_e('In stock', 'soul'); ?></label></p>
 			<p><label><input type="checkbox" name="soul_quote_only" value="1" <?php checked($m['quote_only']); ?>> <?php esc_html_e('Quote only (green / wholesale)', 'soul'); ?></label></p>
+			<p class="soul-product-commerce__span2"><label><?php esc_html_e('Gallery (attachment IDs, comma-separated)', 'soul'); ?><br>
+				<input type="text" name="soul_gallery" value="<?php echo esc_attr((string) get_post_meta((int) $post->ID, 'soul_gallery', true)); ?>" class="widefat" placeholder="123,456,789"></label>
+				<span class="description"><?php esc_html_e('Ảnh chính = Featured Image. Thêm ID ảnh từ Media Library để lướt trên PDP. Featured luôn đứng đầu.', 'soul'); ?></span></p>
+			<p class="soul-product-commerce__span2"><label><?php esc_html_e('Aside blurb (Về sản phẩm — cột trái)', 'soul'); ?><br>
+				<textarea name="soul_aside_blurb" class="widefat" rows="3" placeholder="<?php esc_attr_e('Đoạn ngắn theo loại rang / nhân xanh…', 'soul'); ?>"><?php echo esc_textarea((string) get_post_meta((int) $post->ID, 'soul_aside_blurb', true)); ?></textarea></label></p>
 		</div>
 
 		<div class="soul-variants" id="soul-variants-editor">
@@ -364,11 +369,47 @@ add_action('save_post_soul_product', static function (int $post_id): void {
 	update_post_meta($post_id, 'soul_meta_chain', sanitize_text_field(wp_unslash($_POST['soul_meta_chain'] ?? '')));
 	update_post_meta($post_id, 'soul_in_stock', isset($_POST['soul_in_stock']) ? '1' : '0');
 	update_post_meta($post_id, 'soul_quote_only', isset($_POST['soul_quote_only']) ? '1' : '0');
+	$gallery_raw = sanitize_text_field(wp_unslash((string) ($_POST['soul_gallery'] ?? '')));
+	$gallery_ids = array_values(
+		array_unique(
+			array_filter(
+				array_map('intval', preg_split('/[\s,]+/', $gallery_raw) ?: [])
+			)
+		)
+	);
+	update_post_meta($post_id, 'soul_gallery', implode(',', $gallery_ids));
+	update_post_meta(
+		$post_id,
+		'soul_aside_blurb',
+		sanitize_textarea_field(wp_unslash((string) ($_POST['soul_aside_blurb'] ?? '')))
+	);
 
 	$raw = isset($_POST['soul_variant_groups']) ? wp_unslash($_POST['soul_variant_groups']) : [];
 	$clean = soul_sanitize_variant_groups($raw);
 	update_post_meta($post_id, 'soul_variants', wp_json_encode($clean, JSON_UNESCAPED_UNICODE));
 });
+
+/**
+ * Product gallery attachment IDs (featured first).
+ *
+ * @return list<int>
+ */
+function soul_product_gallery_ids(int $post_id): array {
+	$raw  = (string) get_post_meta($post_id, 'soul_gallery', true);
+	$ids  = array_values(
+		array_unique(
+			array_filter(
+				array_map('intval', preg_split('/[\s,]+/', $raw) ?: [])
+			)
+		)
+	);
+	$thumb = (int) get_post_thumbnail_id($post_id);
+	if ($thumb > 0) {
+		$ids = array_values(array_filter($ids, static fn(int $id): bool => $id !== $thumb));
+		array_unshift($ids, $thumb);
+	}
+	return $ids;
+}
 
 /** Archive filters: in_stock + sort. */
 add_action('pre_get_posts', static function (\WP_Query $q): void {

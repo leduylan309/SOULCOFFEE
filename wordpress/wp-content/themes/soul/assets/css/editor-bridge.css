@@ -120,3 +120,20 @@
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
+
+/* New Crop flavour panels: show all in editor so each tab content is editable. */
+.editor-styles-wrapper .s-newcrop-col__panel {
+  display: block !important;
+  margin-top: 24px !important;
+  outline: 1px dashed rgba(39, 41, 45, 0.25);
+  outline-offset: 4px;
+}
+.editor-styles-wrapper .s-newcrop-col__panel:not(.is-active)::before {
+  content: attr(id);
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soul-clay, #8e4b33);
+  margin-bottom: 12px;
+}

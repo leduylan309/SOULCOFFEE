@@ -167,11 +167,53 @@ function soul_blog_listing_context(): array {
 		];
 	}
 
-	$title   = __('Câu chuyện từ Soul', 'soul');
-	$intro   = __('Mùa vụ, giải thưởng, công thức pha và những người làm nên Fine Robusta Việt Nam, kể từ Buôn Ma Thuột.', 'soul');
-	$eyebrow = __('Soul Journal', 'soul');
+	$title   = soul_t([
+		'vi' => 'Câu chuyện từ Soul',
+		'en' => 'Stories from Soul',
+	]);
+	$intro   = soul_t([
+		'vi' => 'Mùa vụ, giải thưởng, công thức pha và những người làm nên Fine Robusta Việt Nam, kể từ Buôn Ma Thuột.',
+		'en' => 'Harvests, awards, brew guides and the people behind Vietnamese Fine Robusta, from Buon Ma Thuot.',
+	]);
+	$eyebrow = 'Soul Journal';
 	$crumb   = 'Blog';
 	$has_sub = false;
+
+	// Prefer editable Posts page (VI/EN via Polylang) for hub title/intro.
+	if ( ! is_category() && ! is_tag() ) {
+		$posts_page_id = (int) get_option( 'page_for_posts' );
+		if ( $posts_page_id > 0 && function_exists( 'pll_get_post' ) && function_exists( 'pll_current_language' ) ) {
+			$lang = pll_current_language( 'slug' );
+			if ( is_string( $lang ) && $lang !== '' ) {
+				$tr = pll_get_post( $posts_page_id, $lang );
+				if ( $tr ) {
+					$posts_page_id = (int) $tr;
+				}
+			}
+		}
+		if ( $posts_page_id > 0 ) {
+			$hub = get_post( $posts_page_id );
+			if ( $hub instanceof WP_Post ) {
+				if ( $hub->post_title !== '' && ! in_array( $hub->post_title, [ 'Blog', 'Auto Draft' ], true ) ) {
+					$title = $hub->post_title;
+				}
+				$hub_intro = trim( wp_strip_all_tags( (string) $hub->post_excerpt ) );
+				if ( $hub_intro === '' && $hub->post_content !== '' ) {
+					// First paragraph from page body if excerpt empty.
+					if ( preg_match( '/<p[^>]*>(.*?)<\/p>/s', $hub->post_content, $hm ) ) {
+						$hub_intro = trim( wp_strip_all_tags( $hm[1] ) );
+					}
+				}
+				if ( $hub_intro !== '' ) {
+					$intro = $hub_intro;
+				}
+				$eye_meta = (string) get_post_meta( $posts_page_id, 'soul_blog_eyebrow', true );
+				if ( $eye_meta !== '' ) {
+					$eyebrow = $eye_meta;
+				}
+			}
+		}
+	}
 
 	if (is_category()) {
 		$term    = get_queried_object();

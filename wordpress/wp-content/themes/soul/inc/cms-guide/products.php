@@ -1,0 +1,104 @@
+<?php
+/**
+ * Chương: Sản phẩm
+ *
+ * @package Soul
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<h1><?php esc_html_e( 'Sản phẩm', 'soul' ); ?></h1>
+<p class="soul-guide__lead"><?php esc_html_e( 'CPT Sản phẩm (soul_product): story bằng pattern cột phải + metabox Commerce (giá, SKU, biến thể) ở cột chính. Collections gắn taxonomy.', 'soul' ); ?></p>
+
+<?php
+soul_guide_toc(
+	[
+		[ 'id' => 'prod-list', 'label' => '1. Mở danh sách sản phẩm' ],
+		[ 'id' => 'prod-edit', 'label' => '2. Sửa sản phẩm & story' ],
+		[ 'id' => 'prod-commerce', 'label' => '3. Commerce & biến thể' ],
+		[ 'id' => 'prod-collection', 'label' => '4. Gán Collection' ],
+	]
+);
+soul_guide_open( admin_url( 'edit.php?post_type=soul_product' ) );
+
+soul_guide_step(
+	'prod-list',
+	'1. Mở danh sách sản phẩm',
+	'',
+	[
+		'Menu trái → <strong>Products</strong> / Sản phẩm.',
+		'Chọn sản phẩm cần sửa hoặc <strong>Add Product</strong>.',
+	],
+	'Danh sách hoặc màn thêm sản phẩm đã mở.',
+	'',
+	'products-01-list.png',
+	[]
+);
+
+soul_guide_step(
+	'prod-edit',
+	'2. Sửa sản phẩm & story',
+	'',
+	[
+		'Đặt tiêu đề sản phẩm.',
+		'Trong editor (cột story): chèn pattern <strong>product-story-*</strong> nếu chưa có.',
+		'Sửa mô tả / tasting / gallery bằng block; ảnh dùng Replace.',
+	],
+	'Phần kể chuyện sản phẩm đã cập nhật.',
+	'',
+	'products-02-editor.png',
+	[]
+);
+
+soul_guide_step(
+	'prod-commerce',
+	'3. Commerce & biến thể',
+	'',
+	[
+		'Cuộn xuống metabox <strong>Commerce</strong> (cột chính, dưới editor — không còn JSON bên phải).',
+		'Điền Price (VND), SKU, Badge, notes; tick In stock / Quote only nếu cần.',
+		'Trong <strong>Biến thể</strong>: thêm nhóm (vd. Trọng lượng), thêm dòng slug / nhãn / hệ số giá.',
+		'Dùng <strong>Thêm nhóm</strong> / <strong>Xóa</strong> thay vì sửa JSON.',
+		'Bấm Cập nhật / Xuất bản.',
+	],
+	'Giá và biến thể lưu đúng; front PDP nhân giá theo hệ số.',
+	'',
+	'products-03-commerce.png',
+	[]
+);
+
+soul_guide_step(
+	'prod-collection',
+	'4. Gán Collection',
+	'',
+	[
+		'Ở sidebar document, mở <strong>Collections</strong> / bộ sưu tập.',
+		'Tick collection phù hợp (nổi bật, mới, rang, xanh…).',
+		'Lưu lại.',
+	],
+	'Sản phẩm xuất hiện đúng bộ lọc / archive collection.',
+	'',
+	'products-04-collection.png',
+	[]
+);
+
+
+soul_guide_step(
+	'prod-faq-11dec',
+	'5. Gallery PDP & mô tả theo loại',
+	'',
+	[
+		'Featured Image = ảnh chính. Commerce → <strong>Gallery</strong>: dán ID ảnh Media Library (cách nhau dấu phẩy) để hiện thumbs lướt trên PDP.',
+		'Ô <strong>Aside blurb</strong>: đoạn ngắn cột trái «Về sản phẩm» (riêng từng SP). Để trống sẽ dùng copy mặc định rang vs nhân xanh.',
+		'Nội dung dài (story): sửa trong editor block của đúng bản VI hoặc EN.',
+		'ATC Home/card: nếu SP có biến thể weight/grind sẽ mở modal chọn trước khi vào giỏ.',
+	],
+	'PDP có gallery + chỗ sửa blurb rõ.',
+	'',
+	'',
+	[]
+);

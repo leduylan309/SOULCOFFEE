@@ -90,6 +90,7 @@ function soul_create_order(array $data) {
 		'email'   => sanitize_email((string) ($data['vat_email'] ?? '')),
 		'address' => sanitize_textarea_field((string) ($data['vat_address'] ?? '')),
 		'buyer'   => sanitize_text_field((string) ($data['vat_buyer'] ?? '')),
+		'note'    => sanitize_textarea_field((string) ($data['vat_note'] ?? '')),
 	];
 	if ($vat['needed'] && ($vat['company'] === '' || $vat['tax_id'] === '')) {
 		return new \WP_Error('soul_invalid_vat', __('VAT requires company name and tax ID.', 'soul'), ['status' => 400]);

@@ -19,10 +19,15 @@ function soul_settings_parent_slug(): string {
  */
 function soul_settings_tabs(string $current): void {
 	$tabs = [
-		'soul-settings'          => __('Contact', 'soul'),
-		'soul-settings-commerce' => __('Commerce', 'soul'),
-		'soul-settings-security' => __('Security', 'soul'),
+		'soul-settings'           => __('Contact', 'soul'),
+		'soul-settings-commerce'  => __('Commerce', 'soul'),
+		'soul-settings-marketing' => __('Marketing', 'soul'),
+		'soul-settings-security'  => __('Security', 'soul'),
 	];
+	/**
+	 * @param array<string,string> $tabs
+	 */
+	$tabs = apply_filters('soul_settings_tabs_list', $tabs);
 	echo '<h2 class="nav-tab-wrapper" style="margin-bottom:16px;">';
 	foreach ($tabs as $slug => $label) {
 		$url   = admin_url('admin.php?page=' . $slug);

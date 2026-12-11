@@ -1,0 +1,262 @@
+{
+  "overview-01-menu.png": [
+    {
+      "n": 1,
+      "label": "Menu Hướng dẫn Soul"
+    },
+    {
+      "n": 2,
+      "label": "Chương Tổng quan"
+    }
+  ],
+  "overview-02-pills.png": [
+    {
+      "n": 1,
+      "label": "Thanh chương (pills)"
+    },
+    {
+      "n": 2,
+      "label": "Nội dung hướng dẫn"
+    }
+  ],
+  "overview-03-preview.png": [
+    {
+      "n": 1,
+      "label": "Bước an toàn xuất bản"
+    }
+  ],
+  "blog-01-list.png": [
+    {
+      "n": 1,
+      "label": "Menu Bài viết"
+    },
+    {
+      "n": 2,
+      "label": "Thêm mới"
+    }
+  ],
+  "blog-02-add-new.png": [
+    {
+      "n": 1,
+      "label": "Tiêu đề bài"
+    },
+    {
+      "n": 2,
+      "label": "Inserter +"
+    }
+  ],
+  "blog-03-patterns.png": [
+    {
+      "n": 1,
+      "label": "Tab Patterns"
+    },
+    {
+      "n": 2,
+      "label": "Danh sách pattern"
+    }
+  ],
+  "blog-04-publish.png": [
+    {
+      "n": 1,
+      "label": "Xuất bản / Publish"
+    }
+  ],
+  "pages-01-list.png": [
+    {
+      "n": 1,
+      "label": "Menu Trang"
+    },
+    {
+      "n": 2,
+      "label": "Danh sách trang"
+    }
+  ],
+  "pages-02-edit.png": [
+    {
+      "n": 1,
+      "label": "Canvas trang"
+    }
+  ],
+  "pages-03-patterns.png": [
+    {
+      "n": 1,
+      "label": "Patterns"
+    }
+  ],
+  "pages-04-replace.png": [
+    {
+      "n": 1,
+      "label": "Editor trang"
+    }
+  ],
+  "products-01-list.png": [
+    {
+      "n": 1,
+      "label": "Menu Products"
+    },
+    {
+      "n": 2,
+      "label": "Danh sách sản phẩm"
+    }
+  ],
+  "products-02-editor.png": [
+    {
+      "n": 1,
+      "label": "Tiêu đề sản phẩm"
+    },
+    {
+      "n": 2,
+      "label": "Story editor"
+    }
+  ],
+  "products-03-commerce.png": [
+    {
+      "n": 1,
+      "label": "Metabox Commerce"
+    },
+    {
+      "n": 2,
+      "label": "Biến thể"
+    },
+    {
+      "n": 3,
+      "label": "Thêm nhóm biến thể"
+    }
+  ],
+  "products-04-collection.png": [
+    {
+      "n": 1,
+      "label": "Sidebar tài liệu"
+    }
+  ],
+  "spaces-01-list.png": [
+    {
+      "n": 1,
+      "label": "Menu Spaces"
+    },
+    {
+      "n": 2,
+      "label": "Danh sách"
+    }
+  ],
+  "spaces-02-edit.png": [
+    {
+      "n": 1,
+      "label": "Editor Space"
+    }
+  ],
+  "spaces-03-publish.png": [
+    {
+      "n": 1,
+      "label": "Nút xuất bản"
+    }
+  ],
+  "orders-01-list.png": [
+    {
+      "n": 1,
+      "label": "Menu Đơn hàng"
+    },
+    {
+      "n": 2,
+      "label": "Cần xử lý / KPI"
+    }
+  ],
+  "orders-02-ops.png": [
+    {
+      "n": 1,
+      "label": "Ô Cần xử lý"
+    },
+    {
+      "n": 2,
+      "label": "Bộ lọc"
+    }
+  ],
+  "orders-03-detail.png": [
+    {
+      "n": 1,
+      "label": "Chi tiết đơn"
+    },
+    {
+      "n": 2,
+      "label": "Phân công"
+    }
+  ],
+  "orders-04-crm.png": [
+    {
+      "n": 1,
+      "label": "Summary CRM"
+    },
+    {
+      "n": 2,
+      "label": "Bảng khách"
+    }
+  ],
+  "menus-01-open.png": [
+    {
+      "n": 1,
+      "label": "Cấu trúc menu"
+    }
+  ],
+  "menus-02-edit.png": [
+    {
+      "n": 1,
+      "label": "Thêm mục menu"
+    },
+    {
+      "n": 2,
+      "label": "Cây menu"
+    }
+  ],
+  "menus-03-nest.png": [
+    {
+      "n": 1,
+      "label": "Kéo thả mục con"
+    }
+  ],
+  "languages-01-flags.png": [
+    {
+      "n": 1,
+      "label": "Cột ngôn ngữ"
+    }
+  ],
+  "languages-02-translate.png": [
+    {
+      "n": 1,
+      "label": "Metabox ngôn ngữ"
+    }
+  ],
+  "languages-03-front.png": [
+    {
+      "n": 1,
+      "label": "Switcher VI|EN"
+    }
+  ],
+  "settings-01-hub.png": [
+    {
+      "n": 1,
+      "label": "SOUL Settings"
+    },
+    {
+      "n": 2,
+      "label": "Tabs Contact/Commerce"
+    }
+  ],
+  "settings-02-contact.png": [
+    {
+      "n": 1,
+      "label": "Form Contact"
+    }
+  ],
+  "settings-03-commerce.png": [
+    {
+      "n": 1,
+      "label": "Commerce settings"
+    }
+  ],
+  "settings-04-security.png": [
+    {
+      "n": 1,
+      "label": "Security / reCAPTCHA"
+    }
+  ]
+}

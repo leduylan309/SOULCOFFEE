@@ -536,7 +536,7 @@
 }
 .s-home-story__copy {
   position: sticky;
-  top: 100px;
+  top: var(--soul-sticky-top, 100px);
   display: flex;
   flex-direction: column;
   gap: 24px;

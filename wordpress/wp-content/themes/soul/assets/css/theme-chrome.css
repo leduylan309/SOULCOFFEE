@@ -11,11 +11,12 @@ body.admin-bar {
   }
 }
 
+/* Keep overflow-x off body — `hidden` breaks position:sticky (header + home story). */
 html {
   overflow-x: clip;
 }
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .soul-skip {
@@ -570,4 +571,12 @@ a.c-icon-btn.soul-account-btn {
   .soul-drawer:not([hidden]) {
     top: 8vh;
   }
+}
+
+/* Paragraph justify block style */
+.is-style-justify,
+.wp-block-paragraph.is-style-justify {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }

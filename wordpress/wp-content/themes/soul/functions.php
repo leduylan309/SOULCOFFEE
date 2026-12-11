@@ -11,7 +11,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-define('SOUL_VERSION', '2.5.1');
+define('SOUL_VERSION', '2.7.0');
 define('SOUL_DIR', get_template_directory());
 define('SOUL_URI', get_template_directory_uri());
 
@@ -31,7 +31,9 @@ require_once SOUL_DIR . '/inc/cpt-order.php';
 require_once SOUL_DIR . '/inc/admin-orders.php';
 require_once SOUL_DIR . '/inc/admin-crm.php';
 require_once SOUL_DIR . '/inc/admin-dashboard.php';
+require_once SOUL_DIR . '/inc/cms-guide.php';
 require_once SOUL_DIR . '/inc/cpt-space.php';
+require_once SOUL_DIR . '/inc/hub-content.php';
 require_once SOUL_DIR . '/inc/blog.php';
 require_once SOUL_DIR . '/inc/blog-editor.php';
 require_once SOUL_DIR . '/inc/meta.php';
@@ -40,6 +42,7 @@ require_once SOUL_DIR . '/inc/seo.php';
 require_once SOUL_DIR . '/inc/contact-settings.php';
 require_once SOUL_DIR . '/inc/recaptcha.php';
 require_once SOUL_DIR . '/inc/checkout-settings.php';
+require_once SOUL_DIR . '/inc/marketing-popup.php';
 require_once SOUL_DIR . '/inc/settings.php';
 require_once SOUL_DIR . '/inc/seed-menus.php';
 require_once SOUL_DIR . '/inc/security.php';

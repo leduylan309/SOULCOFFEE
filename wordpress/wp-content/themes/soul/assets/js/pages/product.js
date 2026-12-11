@@ -122,6 +122,20 @@ export default function product() {
     add(true);
   });
 
+  const mainImg = root.querySelector('[data-pdp-main]');
+  root.querySelectorAll('[data-pdp-thumb]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const src = btn.getAttribute('data-pdp-thumb') || btn.querySelector('img')?.src;
+      if (!src || !mainImg) return;
+      mainImg.src = src;
+      root.querySelectorAll('[data-pdp-thumb]').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  });
+
   sync();
   initStorySlides();
 }

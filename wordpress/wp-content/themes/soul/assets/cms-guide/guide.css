@@ -1,0 +1,164 @@
+/* Hướng dẫn Soul — admin guide UI */
+
+.soul-guide {
+  max-width: 1080px;
+  margin: 12px 20px 40px 0;
+  color: #1e1f22;
+}
+.soul-guide__eyebrow {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8e4b33;
+  font-weight: 700;
+}
+.soul-guide__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dcdcde;
+}
+.soul-guide__pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f4efe5;
+  color: #27292d;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #e2dacb;
+}
+.soul-guide__pill:hover {
+  border-color: #8e4b33;
+  color: #8e4b33;
+}
+.soul-guide__pill.is-current {
+  background: #8e4b33;
+  border-color: #8e4b33;
+  color: #fff;
+}
+.soul-guide__body h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.25;
+}
+.soul-guide__lead {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #514b42;
+  max-width: 62ch;
+  margin: 0 0 16px;
+}
+.soul-guide__toc {
+  background: #f6f7f7;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 0 0 24px;
+}
+.soul-guide__toc ol {
+  margin: 8px 0 0 1.2em;
+}
+.soul-guide__toc a {
+  text-decoration: none;
+}
+.soul-guide__open {
+  margin: 0 0 20px;
+}
+.soul-guide__step {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  padding: 20px 22px 18px;
+  margin: 0 0 18px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+.soul-guide__step-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.soul-guide__secondary {
+  font-style: italic;
+  color: #646970;
+  margin: 0 0 10px;
+}
+.soul-guide__actions {
+  margin: 0 0 16px 1.2em;
+  line-height: 1.55;
+}
+.soul-guide__actions li {
+  margin-bottom: 6px;
+}
+.soul-guide__result {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed #dcdcde;
+  line-height: 1.5;
+}
+.soul-guide__shot {
+  margin: 0 0 4px;
+}
+.soul-guide__frame {
+  position: relative;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f0f0f1;
+}
+.soul-guide__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.soul-guide__dot {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  background: #1e1f22;
+  color: #ffd35b;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 28px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 2;
+}
+.soul-guide__legend {
+  margin: 10px 0 0;
+}
+.soul-guide__legend ol {
+  margin: 0 0 0 1.2em;
+  color: #514b42;
+  line-height: 1.45;
+}
+.soul-guide__pending {
+  padding: 48px 20px;
+  text-align: center;
+  color: #646970;
+  font-weight: 600;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f6f7f7,
+    #f6f7f7 10px,
+    #fff 10px,
+    #fff 20px
+  );
+}
+.soul-guide__note {
+  background: #f4efe5;
+  border-left: 3px solid #8e4b33;
+  padding: 10px 14px;
+  margin: 0 0 18px;
+  line-height: 1.5;
+}
+.soul-guide__safety {
+  list-style: disc;
+  margin: 0 0 18px 1.4em;
+  line-height: 1.55;
+}

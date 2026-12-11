@@ -70,6 +70,25 @@ Menu **Đơn hàng → Khách hàng** (`soul-customers`): aggregate theo email t
 List: summary strip (click filter) · filter hạng/vòng đời/tag/tỉnh/nợ · cột AOV/địa bàn · **Xuất CSV**.  
 Detail: hồ sơ phân loại + lịch sử đơn (PTTT/giao). Sidebar chi tiết đơn hiện tier/lifecycle/tags/AOV.
 
+### Hướng dẫn Soul (CMS Guide)
+
+Menu admin **Hướng dẫn Soul** (`admin.php?page=soul-guide…`) — vi-only. Chapters: Tổng quan · Bài viết · Trang & Patterns · Sản phẩm · Spaces · Đơn hàng & CRM · Menu · Ngôn ngữ · SOUL Settings (`manage_options`).
+
+| Path | Vai trò |
+|------|---------|
+| `inc/cms-guide.php` + `inc/cms-guide/*.php` | Menu, helpers step/shot/toc/open, copy VI |
+| `assets/cms-guide/guide.css` | UI guide |
+| `assets/cms-guide/shots/` · `raw/` | PNG bake số · capture thô |
+| `assets/cms-guide/legends.json` · `hotspots.json` | Chú thích; `[]` khi số đã bake vào PNG |
+| `bin/capture-cms-guide-shots.py` | Playwright 1440×900 + PIL bake |
+
+Re-capture (Docker WP chạy):
+
+```bash
+export SOUL_WP_URL=http://localhost:8082 SOUL_WP_USER=admin SOUL_WP_PASS=souladmin
+python3 bin/capture-cms-guide-shots.py
+```
+
 ## Hiện trạng vs BRD
 
 Xem BRD §10 và Roadmap Phase 0.  

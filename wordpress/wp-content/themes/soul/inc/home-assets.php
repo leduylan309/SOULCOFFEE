@@ -17,8 +17,23 @@ function soul_home_shop_url(): string {
 
 function soul_home_term_url(string $slug): string {
 	$t = get_term_by('slug', $slug, 'soul_collection');
-	if ($t && ! is_wp_error(get_term_link($t))) {
-		return esc_url(get_term_link($t));
+	if ($t instanceof WP_Term) {
+		if (function_exists('pll_get_term') && function_exists('pll_current_language')) {
+			$lang = pll_current_language('slug');
+			if (is_string($lang) && $lang !== '') {
+				$tr = pll_get_term((int) $t->term_id, $lang);
+				if ($tr) {
+					$translated = get_term((int) $tr, 'soul_collection');
+					if ($translated instanceof WP_Term) {
+						$t = $translated;
+					}
+				}
+			}
+		}
+		$link = get_term_link($t);
+		if (! is_wp_error($link)) {
+			return esc_url($link);
+		}
 	}
 	return soul_home_shop_url();
 }

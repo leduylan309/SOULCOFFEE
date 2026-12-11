@@ -161,26 +161,26 @@ $pickup   = is_array($ck['pickup_stores'] ?? null) ? $ck['pickup_stores'] : [];
 					<div class="s-ck-radios" data-ck-ships role="radiogroup" aria-label="<?php esc_attr_e('Giao hàng', 'soul'); ?>">
 						<button type="button" class="s-ck-radio is-on" role="radio" aria-checked="true" data-ship="std">
 							<span class="s-ck-radio__dot" aria-hidden="true"></span>
-							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('Giao hàng tiêu chuẩn', 'soul'); ?></span><span class="s-ck-radio__sub" data-ck-std-sub><?php esc_html_e('2–4 ngày làm việc · miễn phí từ 500.000₫', 'soul'); ?></span></span>
+							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('Giao hàng tiêu chuẩn', 'soul'); ?></span><span class="s-ck-radio__sub" data-ck-std-sub><?php esc_html_e('(Áp dụng trong lãnh thổ VN) · 2–4 ngày làm việc · miễn phí từ 500.000₫', 'soul'); ?></span></span>
 							<span class="s-ck-radio__fee" data-ck-std-fee><?php esc_html_e('Miễn phí', 'soul'); ?></span>
 						</button>
 						<button type="button" class="s-ck-radio" role="radio" aria-checked="false" data-ship="exp">
 							<span class="s-ck-radio__dot" aria-hidden="true"></span>
-							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('Giao hàng nhanh', 'soul'); ?></span><span class="s-ck-radio__sub"><?php esc_html_e('1–2 ngày · nội thành TP.HCM, Hà Nội, Đà Nẵng', 'soul'); ?></span></span>
+							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('Giao hàng nhanh', 'soul'); ?></span><span class="s-ck-radio__sub"><?php esc_html_e('(Áp dụng trong lãnh thổ VN) · 1–2 ngày · nội thành TP.HCM, Hà Nội, Đà Nẵng', 'soul'); ?></span></span>
 							<span class="s-ck-radio__fee">50.000₫</span>
 						</button>
 						<button type="button" class="s-ck-radio" role="radio" aria-checked="false" data-ship="pickup">
 							<span class="s-ck-radio__dot" aria-hidden="true"></span>
-							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('Nhận tại cửa hàng', 'soul'); ?></span><span class="s-ck-radio__sub"><?php esc_html_e('Sẵn sàng sau 2 giờ trong giờ mở cửa', 'soul'); ?></span></span>
+							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('Nhận tại cửa hàng', 'soul'); ?></span><span class="s-ck-radio__sub"><?php esc_html_e('(Áp dụng trong lãnh thổ VN) · Sẵn sàng sau 2 giờ trong giờ mở cửa', 'soul'); ?></span></span>
 							<span class="s-ck-radio__fee"><?php esc_html_e('Miễn phí', 'soul'); ?></span>
 						</button>
 						<button type="button" class="s-ck-radio" role="radio" aria-checked="false" data-ship="intl">
 							<span class="s-ck-radio__dot" aria-hidden="true"></span>
-							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('International Delivery · Giao hàng quốc tế', 'soul'); ?></span><span class="s-ck-radio__sub"><?php esc_html_e('Trao đổi & xác nhận qua email', 'soul'); ?></span></span>
+							<span class="s-ck-radio__copy"><span class="s-ck-radio__label"><?php esc_html_e('International Delivery', 'soul'); ?></span><span class="s-ck-radio__sub"><?php esc_html_e('Discussion & Confirm by email', 'soul'); ?></span></span>
 							<span class="s-ck-radio__fee"><?php esc_html_e('Báo phí qua email', 'soul'); ?></span>
 						</button>
 					</div>
-					<p class="s-ck-hint"><?php esc_html_e('Giao hàng tiêu chuẩn, giao nhanh và nhận tại cửa hàng áp dụng trong lãnh thổ Việt Nam.', 'soul'); ?></p>
+					<p class="s-ck-hint"><?php esc_html_e('Ba phương án giao hàng tiêu chuẩn, giao nhanh và nhận tại cửa hàng áp dụng trong lãnh thổ Việt Nam. Không hỗ trợ COD.', 'soul'); ?></p>
 				</div>
 				<input type="hidden" name="shipping" value="<?php echo esc_attr($ship_on ? 'std' : 'arrange'); ?>" data-ck-ship-input>
 
@@ -312,7 +312,13 @@ $pickup   = is_array($ck['pickup_stores'] ?? null) ? $ck['pickup_stores'] : [];
 							<span class="s-ck-field__err" data-err-for="vat_email" hidden></span>
 						</div>
 					</div>
-					<p class="s-ck-vat__note"><?php esc_html_e('Hóa đơn sẽ được xuất trong vòng 48 giờ (không bao gồm Thứ 7, Chủ nhật và ngày lễ) kể từ khi thanh toán thành công.', 'soul'); ?></p>
+					<div class="s-ck-row">
+						<div class="s-ck-field s-ck-field--full">
+							<label for="ck-vat-note"><?php esc_html_e('Ghi chú hóa đơn (không bắt buộc)', 'soul'); ?></label>
+							<textarea id="ck-vat-note" name="vat_note" rows="2" placeholder="<?php esc_attr_e('Thông tin bổ sung trên hóa đơn…', 'soul'); ?>"></textarea>
+						</div>
+					</div>
+					<p class="s-ck-vat__note"><?php esc_html_e('Hóa đơn sẽ được xuất trong vòng 48H (không bao gồm T7 & CN, ngày lễ), kể từ khi thanh toán thành công.', 'soul'); ?></p>
 				</div>
 			</fieldset>
 

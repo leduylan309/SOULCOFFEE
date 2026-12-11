@@ -660,6 +660,7 @@ export default function bootCheckout() {
       vat_email: fd.get('vat_email') || '',
       vat_address: fd.get('vat_address') || '',
       vat_buyer: fd.get('vat_buyer') || '',
+      vat_note: fd.get('vat_note') || '',
       code: state.applied || '',
       subtotal: tt.sub,
       discount: tt.disc,

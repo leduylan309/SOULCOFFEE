@@ -114,18 +114,38 @@ while (have_posts()) :
 		</nav>
 
 		<div class="s-shop-pdp__grid">
+			<?php
+			$gallery_ids = function_exists('soul_product_gallery_ids') ? soul_product_gallery_ids($pid) : [];
+			$gallery_urls = [];
+			foreach ($gallery_ids as $gid) {
+				$u = wp_get_attachment_image_url((int) $gid, 'large');
+				if ($u) {
+					$gallery_urls[] = $u;
+				}
+			}
+			if ($gallery_urls === [] && $img) {
+				$gallery_urls[] = $img;
+			}
+			$main_src = $gallery_urls[0] ?? $img;
+			?>
 			<div class="s-shop-pdp__gallery">
 				<div class="s-shop-pdp__main">
-					<?php if ($img) : ?>
-						<img src="<?php echo esc_url($img); ?>" alt="<?php the_title_attribute(); ?>" data-pdp-main>
+					<?php if ($main_src) : ?>
+						<img src="<?php echo esc_url($main_src); ?>" alt="<?php the_title_attribute(); ?>" data-pdp-main>
 					<?php endif; ?>
 					<?php if ($badge) : ?>
 						<span class="s-shop-pdp__badge" style="background:<?php echo esc_attr($badge[1]); ?>;color:<?php echo esc_attr($badge[2]); ?>"><?php echo esc_html($badge[0]); ?></span>
 					<?php endif; ?>
 				</div>
-				<?php if ($img) : ?>
-					<ul class="s-shop-pdp__thumbs" hidden>
-						<li><button type="button" class="s-shop-pdp__thumb is-on" aria-pressed="true"><img src="<?php echo esc_url($img); ?>" alt=""></button></li>
+				<?php if (count($gallery_urls) > 1) : ?>
+					<ul class="s-shop-pdp__thumbs" data-pdp-thumbs>
+						<?php foreach ($gallery_urls as $ti => $turl) : ?>
+							<li>
+								<button type="button" class="s-shop-pdp__thumb<?php echo $ti === 0 ? ' is-on' : ''; ?>" aria-pressed="<?php echo $ti === 0 ? 'true' : 'false'; ?>" data-pdp-thumb="<?php echo esc_url($turl); ?>">
+									<img src="<?php echo esc_url($turl); ?>" alt="">
+								</button>
+							</li>
+						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>
 			</div>
@@ -215,18 +235,41 @@ while (have_posts()) :
 	$story_text = trim(wp_strip_all_tags((string) get_post_field('post_content', $pid)));
 	$has_story  = $story_text !== '' && $story_text !== trim($meta['notes']);
 	?>
+	<?php
+	$aside_blurb = trim((string) get_post_meta($pid, 'soul_aside_blurb', true));
+	if ($aside_blurb === '') {
+		$aside_blurb = $code === 'gb'
+			? soul_t([
+				'vi' => 'Nhân xanh chọn lọc theo lô — phù hợp nhà rang và đối tác xuất khẩu.',
+				'en' => 'Lot-selected green beans for roasters and export partners.',
+			])
+			: soul_t([
+				'vi' => 'Cà phê rang tại Buôn Ma Thuột — hồ sơ hương vị và cách pha gắn với từng sản phẩm.',
+				'en' => 'Roasted in Buon Ma Thuot — flavour profile and brew notes for each product.',
+			]);
+	}
+	$aside_notes = trim((string) ($meta['notes'] ?? ''));
+	?>
 	<section class="s-shop-story" aria-labelledby="ds-h" data-screen-label="02 Sản phẩm · Mô tả">
 		<div class="s-shop-story__grid">
 			<div class="s-shop-story__aside">
-				<p class="s-shop-story__eye"><?php esc_html_e('Về sản phẩm', 'soul'); ?></p>
+				<p class="s-shop-story__eye"><?php echo esc_html(soul_t(['vi' => 'Về sản phẩm', 'en' => 'About the product'])); ?></p>
 				<h2 class="s-shop-story__title" id="ds-h"><?php the_title(); ?></h2>
+				<p class="s-shop-story__aside-kind"><?php echo esc_html($kind); ?></p>
+				<?php if ($aside_notes !== '') : ?>
+					<p class="s-shop-story__aside-notes"><?php echo esc_html($aside_notes); ?></p>
+				<?php endif; ?>
+				<p class="s-shop-story__aside-blurb"><?php echo esc_html($aside_blurb); ?></p>
 			</div>
 			<div class="s-shop-story__body">
 				<?php if ($has_story) : ?>
 					<?php the_content(); ?>
 				<?php else : ?>
 					<div class="s-shop-story__pending">
-						<?php esc_html_e('Câu chuyện sản phẩm song ngữ sẽ được chuyển nguyên văn từ trang hiện tại khi triển khai.', 'soul'); ?>
+						<?php echo esc_html(soul_t([
+							'vi' => 'Thêm nội dung giới thiệu trong editor sản phẩm (khối mô tả). Có thể viết riêng cho bản VI và EN.',
+							'en' => 'Add product story content in the product editor. You can write separate VI and EN versions.',
+						])); ?>
 					</div>
 				<?php endif; ?>
 				<?php if ($code === 'gb') : ?>

@@ -5,41 +5,50 @@
  * Categories: soul-content
  */
 $shop = esc_url(get_post_type_archive_link('soul_product') ?: home_url('/products/'));
+$green_url = function_exists('soul_home_term_url') ? soul_home_term_url('ca-phe-nhan-xanh') : ($shop . '#c/ca-phe-nhan-xanh');
+$horeca_url = function_exists('soul_home_term_url') ? soul_home_term_url('ca-phe-chat-luong-cao') : ($shop . '#c/ca-phe-chat-luong-cao');
+$gift_url = function_exists('soul_home_term_url') ? soul_home_term_url('hop-qua-combo') : ($shop . '#c/hop-qua-combo');
 $services = [
 	[
 		'id' => 'green',
 		'n' => '01',
-		'title' => 'Nhân xanh',
-		'audience' => 'Nhà rang · Xuất khẩu',
-		'body' => 'Lựa chọn nguồn cà phê theo chất lượng, mục tiêu rang và nhu cầu sản lượng, từ vùng trồng liên kết của Soul tại Tây Nguyên.',
+		'title' => soul_t(['vi' => 'Nhân xanh', 'en' => 'Green beans']),
+		'audience' => soul_t(['vi' => 'Nhà rang · Xuất khẩu', 'en' => 'Roasters · Export']),
+		'body' => soul_t([
+			'vi' => 'Lựa chọn nguồn cà phê theo chất lượng, mục tiêu rang và nhu cầu sản lượng, từ vùng trồng liên kết của Soul tại Tây Nguyên.',
+			'en' => 'Source coffee by quality, roast goals and volume needs from Soul’s linked growing regions in the Central Highlands.',
+		]),
 		'specs' => [
-			['Vùng trồng liên kết', 'Từ 500 ha'],
-			['Sản lượng mỗi năm', '1.800–2.000 tấn'],
-			['Chất lượng cao & đặc sản', '10% sản lượng'],
-			['Thu hái & sơ chế', 'Công nghệ hiện đại'],
-			['Canh tác', 'Sản xuất cà phê bền vững'],
+			[soul_t(['vi' => 'Vùng trồng liên kết', 'en' => 'Linked growing area']), soul_t(['vi' => 'Từ 500 ha', 'en' => 'From 500 ha'])],
+			[soul_t(['vi' => 'Sản lượng mỗi năm', 'en' => 'Annual volume']), '1.800–2.000 ton'],
+			[soul_t(['vi' => 'Chất lượng cao & đặc sản', 'en' => 'High quality & specialty']), soul_t(['vi' => '10% sản lượng', 'en' => '10% of volume'])],
+			[soul_t(['vi' => 'Thu hái & sơ chế', 'en' => 'Harvest & processing']), soul_t(['vi' => 'Công nghệ hiện đại', 'en' => 'Modern technology'])],
+			[soul_t(['vi' => 'Canh tác', 'en' => 'Farming']), soul_t(['vi' => 'Sản xuất cà phê bền vững', 'en' => 'Sustainable coffee production'])],
 		],
 		'img' => '02-shop/Nhan-xanh.jpg',
 		'alt' => 'Nhân xanh Fine Robusta trong lòng bàn tay',
-		'link' => [$shop . '#c/ca-phe-nhan-xanh', 'Xem nhân xanh'],
+		'link' => [$green_url, soul_t(['vi' => 'Xem nhân xanh', 'en' => 'View green beans'])],
 		'flip' => false,
 		'paper' => false,
 	],
 	[
 		'id' => 'roast',
 		'n' => '02',
-		'title' => 'Cà phê rang cho HORECA',
-		'audience' => 'Quán · Nhà hàng · Khách sạn',
-		'body' => 'Cung cấp các dòng cà phê rang phù hợp với nhu cầu kinh doanh của quán cà phê, nhà hàng và khách sạn. Soul phát triển những lựa chọn cà phê phù hợp với menu, thiết bị và phương pháp pha chế, bao gồm HORECA Heritage, Classico (pha máy) và Bright, Bold (pha phin).',
+		'title' => soul_t(['vi' => 'Cà phê rang cho HORECA', 'en' => 'Roasted coffee for HORECA']),
+		'audience' => soul_t(['vi' => 'Quán · Nhà hàng · Khách sạn', 'en' => 'Cafés · Restaurants · Hotels']),
+		'body' => soul_t([
+			'vi' => 'Cung cấp các dòng cà phê rang phù hợp với nhu cầu kinh doanh của quán cà phê, nhà hàng và khách sạn. Soul phát triển những lựa chọn cà phê phù hợp với menu, thiết bị và phương pháp pha chế, bao gồm HORECA Heritage, Classico (pha máy) và Bright, Bold (pha phin).',
+			'en' => 'Roasted lines for cafés, restaurants and hotels — matched to menu, equipment and brew method, including HORECA Heritage, Classico (espresso) and Bright, Bold (phin).',
+		]),
 		'specs' => [
-			['Sản lượng trung bình', '20 tấn / tháng'],
-			['Sản lượng tối đa', '60 tấn / tháng'],
-			['Đóng gói', 'Công nghệ bán tự động'],
-			['Hồ sơ & chứng từ', 'Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm (VSATTP), hồ sơ tự công bố sản phẩm (HSTCB), hóa đơn giá trị gia tăng (VAT) và các chứng từ liên quan theo quy định.'],
+			[soul_t(['vi' => 'Sản lượng trung bình', 'en' => 'Average volume']), soul_t(['vi' => '20 tấn / tháng', 'en' => '20 ton / month'])],
+			[soul_t(['vi' => 'Sản lượng tối đa', 'en' => 'Max volume']), soul_t(['vi' => '60 tấn / tháng', 'en' => '60 ton / month'])],
+			[soul_t(['vi' => 'Đóng gói', 'en' => 'Packaging']), soul_t(['vi' => 'Công nghệ bán tự động', 'en' => 'Semi-automatic'])],
+			[soul_t(['vi' => 'Hồ sơ & chứng từ', 'en' => 'Docs & certificates']), soul_t(['vi' => 'Giấy chứng nhận cơ sở đủ điều kiện an toàn thực phẩm (VSATTP), hồ sơ tự công bố sản phẩm (HSTCB), hóa đơn giá trị gia tăng (VAT) và các chứng từ liên quan theo quy định.', 'en' => 'Food safety certificates, product self-declaration, VAT invoices and related documents as required.'])],
 		],
 		'img' => '02-shop/CA-PHE-RANG.jpg',
 		'alt' => 'Fine Robusta vừa rang trong khay làm nguội',
-		'link' => [$shop . '#c/ca-phe-chat-luong-cao', 'Xem dòng HORECA'],
+		'link' => [$horeca_url, soul_t(['vi' => 'Xem dòng HORECA', 'en' => 'View HORECA line'])],
 		'flip' => true,
 		'paper' => true,
 	],
@@ -91,7 +100,7 @@ $services = [
 		],
 		'img' => '04-soulful/Soulful_vuong.png',
 		'alt' => 'Bộ sưu tập Soulful 2026 trên gỗ lũa',
-		'link' => [$shop . '#c/hop-qua-combo', 'Xem hộp quà'],
+		'link' => [$gift_url, soul_t(['vi' => 'Xem hộp quà', 'en' => 'View gift boxes'])],
 		'flip' => false,
 		'paper' => false,
 	],
