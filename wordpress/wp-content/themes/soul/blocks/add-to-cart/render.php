@@ -17,21 +17,60 @@ $opts = [];
 $url  = '';
 $pid  = 0;
 
+/** Short Home/Soulful pattern IDs → canonical soul_sku (seed). */
+$sku_aliases = [
+	'oesp'  => 'ca-phe-fine-robusta-buon-ma-thuot-pha-may',
+	'ophin' => 'ca-phe-fine-robusta-buon-ma-thuot-pha-phin',
+	'prem'  => 'ca-phe-chat-luong-cao-arabica-robusta-pha-may-pha-phin',
+	'lib'   => 'vietnam-specialty-liberica-natural-dak-lak',
+	'cay'   => 'soulful2026-cay-phin-fine-ro',
+	'nong'  => 'soulful2025-nong-espresso-fine-ro-top7-vietnam-coffee-producer',
+	'thom'  => 'soulful2026-thom-coldbrew-can-wine-vietnam-fine-robusta',
+	'ngot'  => 'soulful2026-ngot-brewing-tr-can-wine-fine-robusta',
+];
+
 if ($id !== '' && function_exists('soul_shop_product_opts')) {
 	if (ctype_digit($id)) {
 		$pid = (int) $id;
 	} else {
-		$found = get_posts(
-			[
-				'post_type'      => 'soul_product',
-				'post_status'    => 'publish',
-				'posts_per_page' => 1,
-				'fields'         => 'ids',
-				'meta_key'       => 'soul_sku',
-				'meta_value'     => $id,
-			]
+		$sku_candidates = array_values(
+			array_unique(
+				array_filter(
+					[
+						$id,
+						$sku_aliases[ strtolower( $id ) ] ?? '',
+					]
+				)
+			)
 		);
-		$pid = (int) ($found[0] ?? 0);
+		foreach ( $sku_candidates as $sku_try ) {
+			$found = get_posts(
+				[
+					'post_type'      => 'soul_product',
+					'post_status'    => 'publish',
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+					'meta_key'       => 'soul_sku',
+					'meta_value'     => $sku_try,
+				]
+			);
+			$pid = (int) ( $found[0] ?? 0 );
+			if ( $pid > 0 ) {
+				$id = $sku_try;
+				break;
+			}
+		}
+		// Fallback: match by product title when SKU alias still misses.
+		if ( $pid <= 0 && $name !== '' ) {
+			$by_title = get_page_by_title( $name, OBJECT, 'soul_product' );
+			$pid     = ( $by_title instanceof WP_Post ) ? (int) $by_title->ID : 0;
+			if ( $pid > 0 ) {
+				$meta_sku = (string) get_post_meta( $pid, 'soul_sku', true );
+				if ( $meta_sku !== '' ) {
+					$id = $meta_sku;
+				}
+			}
+		}
 	}
 	if ($pid > 0) {
 		$opts = soul_shop_product_opts($pid);

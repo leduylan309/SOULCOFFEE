@@ -32,7 +32,7 @@ while (have_posts()) :
 <article <?php post_class('s-blog-post'); ?> aria-labelledby="po-h">
 	<header class="s-blog-post__head" id="top" data-section="blog-post-head">
 		<nav class="s-blog-crumb" aria-label="<?php esc_attr_e('Breadcrumb', 'soul'); ?>">
-			<a href="<?php echo esc_url($home); ?>"><?php esc_html_e('Trang chủ', 'soul'); ?></a>
+			<a href="<?php echo esc_url($home); ?>"><?php echo esc_html(soul_t(['vi'=>'Trang chủ','en'=>'Home'])); ?></a>
 			<span class="s-blog-crumb__sep" aria-hidden="true">/</span>
 			<a href="<?php echo esc_url($blog); ?>">Blog</a>
 			<span class="s-blog-crumb__sep" aria-hidden="true">/</span>
@@ -44,9 +44,9 @@ while (have_posts()) :
 			<?php endif; ?>
 			<h1 class="s-blog-post__title" id="po-h"><?php the_title(); ?></h1>
 			<div class="s-blog-post__byline">
-				<span><?php esc_html_e('Người viết', 'soul'); ?> <strong>SOUL</strong></span>
+				<span><?php echo esc_html(soul_t(['vi'=>'Người viết','en'=>'Author'])); ?> <strong>SOUL</strong></span>
 				<span><?php echo esc_html(soul_blog_date((string) get_the_date('Y-m-d'))); ?></span>
-				<span><?php echo esc_html((string) $mins); ?> <?php esc_html_e('phút đọc', 'soul'); ?></span>
+				<span><?php echo esc_html((string) $mins); ?> <?php echo esc_html(soul_t(['vi'=>'phút đọc','en'=>'min read'])); ?></span>
 			</div>
 		</div>
 	</header>
@@ -61,8 +61,8 @@ while (have_posts()) :
 		<aside class="s-blog-post__aside">
 			<div class="s-blog-post__sticky">
 				<?php if (count($toc) > 1) : ?>
-					<nav class="s-blog-toc" aria-label="<?php esc_attr_e('Nội dung bài viết', 'soul'); ?>">
-						<div class="s-blog-toc__label"><?php esc_html_e('Nội dung bài viết', 'soul'); ?></div>
+					<nav class="s-blog-toc" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Nội dung bài viết','en'=>'Contents'])); ?>">
+						<div class="s-blog-toc__label"><?php echo esc_html(soul_t(['vi'=>'Nội dung bài viết','en'=>'Contents'])); ?></div>
 						<ol class="s-blog-toc__list">
 							<?php foreach ($toc as $h) : ?>
 								<li>
@@ -97,7 +97,7 @@ while (have_posts()) :
 	</div>
 
 	<?php if ($adj) : ?>
-		<nav class="s-blog-adj" data-section="blog-post-nav" aria-label="<?php esc_attr_e('Điều hướng bài viết', 'soul'); ?>">
+		<nav class="s-blog-adj" data-section="blog-post-nav" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Điều hướng bài viết','en'=>'Post navigation'])); ?>">
 			<?php foreach ($adj as $a) : ?>
 				<a class="s-blog-adj--<?php echo esc_attr($a['align']); ?>" href="<?php echo esc_url($a['url']); ?>">
 					<span class="s-blog-adj__label"><?php echo esc_html($a['label']); ?></span>
@@ -110,8 +110,8 @@ while (have_posts()) :
 	<?php if ($related) : ?>
 		<section class="s-blog-related" data-section="blog-post-related" aria-labelledby="rl-h">
 			<div class="s-blog-related__head">
-				<h2 class="s-blog-related__title" id="rl-h"><?php esc_html_e('Thêm từ', 'soul'); ?> <?php echo esc_html($cat_name); ?></h2>
-				<a class="s-blog-related__all" href="<?php echo esc_url($cat_url); ?>"><?php esc_html_e('Xem tất cả', 'soul'); ?> ↗</a>
+				<h2 class="s-blog-related__title" id="rl-h"><?php echo esc_html(soul_t(['vi'=>'Thêm từ','en'=>'More from'])); ?> <?php echo esc_html($cat_name); ?></h2>
+				<a class="s-blog-related__all" href="<?php echo esc_url($cat_url); ?>"><?php echo esc_html(soul_t(['vi'=>'Xem tất cả','en'=>'View all'])); ?> ↗</a>
 			</div>
 			<ul class="s-blog-grid__list">
 				<?php foreach ($related as $p) : ?>

@@ -19,7 +19,7 @@ $menu = $m['menu_url'];
 <!-- wp:columns {"align":"full","className":"s-space-br-hero","anchor":"top","layout":{"type":"default"}} -->
 <div class="wp-block-columns alignfull s-space-br-hero" id="top"><!-- wp:column {"className":"s-space-br-hero__copy"} -->
 <div class="wp-block-column s-space-br-hero__copy"><!-- wp:paragraph {"className":"s-space-crumb"} -->
-<p class="s-space-crumb"><a href="<?php echo $home; ?>">Trang chủ</a><span class="s-space-crumb__sep" aria-hidden="true"> / </span><a href="<?php echo $hub; ?>">Cửa hàng</a><span class="s-space-crumb__sep" aria-hidden="true"> / </span><span><?php echo esc_html($city); ?></span></p>
+<p class="s-space-crumb"><a href="<?php echo $home; ?>"><?php echo esc_html(soul_t(['vi' => 'Trang chủ', 'en' => 'Home'])); ?></a><span class="s-space-crumb__sep" aria-hidden="true"> / </span><a href="<?php echo $hub; ?>"><?php echo esc_html(soul_t(['vi' => 'Cửa hàng', 'en' => 'Spaces'])); ?></a><span class="s-space-crumb__sep" aria-hidden="true"> / </span><span><?php echo esc_html($city); ?></span></p>
 <!-- /wp:paragraph -->
 
 <!-- wp:group {"className":"s-space-br-hero__intro","layout":{"type":"default"}} -->
@@ -39,13 +39,13 @@ $menu = $m['menu_url'];
 
 <?php if ($m['address'] !== '') : ?>
 <!-- wp:paragraph {"className":"s-space-br-hero__fact"} -->
-<p class="s-space-br-hero__fact"><span class="s-space-br-hero__fact-k">Địa chỉ</span><span class="s-space-br-hero__fact-v"><?php echo esc_html($m['address']); ?></span></p>
+<p class="s-space-br-hero__fact"><span class="s-space-br-hero__fact-k"><?php echo esc_html(soul_t(['vi' => 'Địa chỉ', 'en' => 'Address'])); ?></span><span class="s-space-br-hero__fact-v"><?php echo esc_html($m['address']); ?></span></p>
 <!-- /wp:paragraph -->
 <?php endif; ?>
 
 <?php if ($m['hours'] !== '') : ?>
 <!-- wp:paragraph {"className":"s-space-br-hero__fact"} -->
-<p class="s-space-br-hero__fact"><span class="s-space-br-hero__fact-k">Giờ mở cửa</span><span class="s-space-br-hero__fact-v"><?php echo esc_html($m['hours']); ?></span></p>
+<p class="s-space-br-hero__fact"><span class="s-space-br-hero__fact-k"><?php echo esc_html(soul_t(['vi' => 'Giờ mở cửa', 'en' => 'Hours'])); ?></span><span class="s-space-br-hero__fact-v"><?php echo esc_html($m['hours']); ?></span></p>
 <!-- /wp:paragraph -->
 <?php endif; ?>
 
@@ -59,12 +59,12 @@ $menu = $m['menu_url'];
 <div class="wp-block-buttons s-space-br-hero__actions">
 <?php if ($menu !== '') : ?>
 <!-- wp:button {"className":"is-style-fill s-space-btn--ink"} -->
-<div class="wp-block-button is-style-fill s-space-btn--ink"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($menu); ?>" target="_blank" rel="noopener">Xem menu ↗</a></div>
+<div class="wp-block-button is-style-fill s-space-btn--ink"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($menu); ?>" target="_blank" rel="noopener"><?php echo esc_html(soul_t(['vi' => 'Xem menu', 'en' => 'View menu'])); ?> ↗</a></div>
 <!-- /wp:button -->
 <?php endif; ?>
 <?php if ($map !== '') : ?>
 <!-- wp:button {"className":"is-style-outline s-space-btn--ghost"} -->
-<div class="wp-block-button is-style-outline s-space-btn--ghost"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($map); ?>" target="_blank" rel="noopener">Chỉ đường</a></div>
+<div class="wp-block-button is-style-outline s-space-btn--ghost"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($map); ?>" target="_blank" rel="noopener"><?php echo esc_html(soul_t(['vi' => 'Chỉ đường', 'en' => 'Directions'])); ?></a></div>
 <!-- /wp:button -->
 <?php endif; ?>
 </div>

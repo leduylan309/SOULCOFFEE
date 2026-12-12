@@ -68,7 +68,7 @@ $total = count($spaces);
 		<?php endif; ?>
 	</section>
 
-	<section class="s-space-hub-list" data-section="spaces-hub-list" aria-label="<?php esc_attr_e('Cửa hàng', 'soul'); ?>">
+	<section class="s-space-hub-list" data-section="spaces-hub-list" aria-label="<?php echo esc_attr(soul_t(['vi' => 'Cửa hàng', 'en' => 'Spaces'])); ?>">
 		<?php foreach ($spaces as $i => $s) :
 			$n     = str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT);
 			$flip  = $i % 2 === 1;
@@ -93,27 +93,27 @@ $total = count($spaces);
 					<dl class="s-space-hub-card__facts">
 						<?php if ($s['address'] !== '') : ?>
 							<div class="s-space-hub-card__fact">
-								<dt><?php esc_html_e('Địa chỉ', 'soul'); ?></dt>
+								<dt><?php echo esc_html(soul_t(['vi' => 'Địa chỉ', 'en' => 'Address'])); ?></dt>
 								<dd><?php echo esc_html($s['address']); ?></dd>
 							</div>
 						<?php endif; ?>
 						<?php if ($s['hours'] !== '') : ?>
 							<div class="s-space-hub-card__fact">
-								<dt><?php esc_html_e('Giờ mở cửa', 'soul'); ?></dt>
+								<dt><?php echo esc_html(soul_t(['vi' => 'Giờ mở cửa', 'en' => 'Hours'])); ?></dt>
 								<dd><?php echo esc_html($s['hours']); ?></dd>
 							</div>
 						<?php endif; ?>
 						<?php if ($s['hotline'] !== '') : ?>
 							<div class="s-space-hub-card__fact">
-								<dt><?php esc_html_e('Hotline', 'soul'); ?></dt>
+								<dt><?php echo esc_html(soul_t(['vi' => 'Hotline', 'en' => 'Hotline'])); ?></dt>
 								<dd><?php echo esc_html($s['hotline']); ?></dd>
 							</div>
 						<?php endif; ?>
 					</dl>
 					<div class="s-space-hub-card__actions">
-						<a class="s-space-btn--ink" href="<?php echo esc_url($s['url']); ?>"><?php esc_html_e('Khám phá không gian', 'soul'); ?> ↗</a>
+						<a class="s-space-btn--ink" href="<?php echo esc_url($s['url']); ?>"><?php echo esc_html(soul_t(['vi' => 'Khám phá không gian', 'en' => 'Explore the space'])); ?> ↗</a>
 						<?php if ($s['map'] !== '') : ?>
-							<a class="s-space-btn--ghost" href="<?php echo esc_url($s['map']); ?>" target="_blank" rel="noopener"><?php esc_html_e('Chỉ đường', 'soul'); ?></a>
+							<a class="s-space-btn--ghost" href="<?php echo esc_url($s['map']); ?>" target="_blank" rel="noopener"><?php echo esc_html(soul_t(['vi' => 'Chỉ đường', 'en' => 'Directions'])); ?></a>
 						<?php endif; ?>
 					</div>
 				</div>

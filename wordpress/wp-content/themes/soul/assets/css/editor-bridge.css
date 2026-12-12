@@ -58,6 +58,38 @@
   box-sizing: border-box;
 }
 
+/*
+ * Crumb / inline chips: do NOT inherit width:100% from the rule above
+ * (matches [class^="s-space-"] etc. including __sep → stacks Home / Spaces vertically).
+ */
+.editor-styles-wrapper .s-space-crumb,
+.editor-styles-wrapper .s-shop-crumb,
+.editor-styles-wrapper .s-blog-crumb {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: auto !important;
+  max-width: 100% !important;
+}
+.editor-styles-wrapper .s-space-crumb a,
+.editor-styles-wrapper .s-space-crumb span,
+.editor-styles-wrapper .s-space-crumb__sep,
+.editor-styles-wrapper .s-shop-crumb a,
+.editor-styles-wrapper .s-shop-crumb span,
+.editor-styles-wrapper .s-shop-crumb__sep,
+.editor-styles-wrapper .s-shop-crumb__cur,
+.editor-styles-wrapper .s-blog-crumb a,
+.editor-styles-wrapper .s-blog-crumb span,
+.editor-styles-wrapper .s-blog-crumb__sep,
+.editor-styles-wrapper .s-blog-crumb__cur {
+  display: inline !important;
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+}
+
 .editor-styles-wrapper .wp-block-html > [class^="s-home-"],
 .editor-styles-wrapper .wp-block-html > [class*=" s-home-"] {
   margin: 0;

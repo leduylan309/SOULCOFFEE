@@ -21,11 +21,11 @@ $solutions = home_url('/coffee-solutions/#contact');
 $is_sub = is_tax('soul_collection');
 ?>
 <section class="s-shop-hero" id="top" aria-labelledby="sh-h" data-screen-label="01 Shop · Hero">
-	<nav class="s-shop-crumb" aria-label="<?php esc_attr_e('Breadcrumb', 'soul'); ?>">
-		<a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Trang chủ', 'soul'); ?></a>
+	<nav class="s-shop-crumb" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Breadcrumb','en'=>'Breadcrumb'])); ?>">
+		<a href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html(soul_t(['vi'=>'Trang chủ','en'=>'Home'])); ?></a>
 		<span class="s-shop-crumb__sep" aria-hidden="true">/</span>
 		<?php if ($is_sub) : ?>
-			<a href="<?php echo esc_url($shop); ?>"><?php esc_html_e('Sản phẩm', 'soul'); ?></a>
+			<a href="<?php echo esc_url($shop); ?>"><?php echo esc_html(soul_t(['vi'=>'Sản phẩm','en'=>'Shop'])); ?></a>
 			<span class="s-shop-crumb__sep" aria-hidden="true">/</span>
 		<?php endif; ?>
 		<span class="s-shop-crumb__cur"><?php echo esc_html($hero['name']); ?></span>
@@ -40,7 +40,7 @@ $is_sub = is_tax('soul_collection');
 </section>
 
 <section class="s-shop-list" aria-label="<?php echo esc_attr($hero['name']); ?>" data-screen-label="02 Shop · Danh sách">
-	<aside class="s-shop-aside" aria-label="<?php esc_attr_e('Danh mục', 'soul'); ?>">
+	<aside class="s-shop-aside" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Danh mục','en'=>'Categories'])); ?>">
 		<div class="s-shop-aside__sticky">
 			<?php foreach ($groups as $group) : ?>
 				<nav class="s-shop-nav" aria-label="<?php echo esc_attr($group['title']); ?>">
@@ -70,21 +70,21 @@ $is_sub = is_tax('soul_collection');
 				<span class="s-shop-search__ico" aria-hidden="true">
 					<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l4 4"></path></svg>
 				</span>
-				<input id="shop-q" type="search" name="q" value="<?php echo esc_attr($q); ?>" placeholder="<?php esc_attr_e('Tìm sản phẩm', 'soul'); ?>" aria-label="<?php esc_attr_e('Tìm sản phẩm', 'soul'); ?>">
+				<input id="shop-q" type="search" name="q" value="<?php echo esc_attr($q); ?>" placeholder="<?php echo esc_attr(soul_t(['vi'=>'Tìm sản phẩm','en'=>'Search products'])); ?>" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Tìm sản phẩm','en'=>'Search products'])); ?>">
 			</label>
 			<div class="s-shop-toolbar__meta">
 				<span class="s-shop-toolbar__count"><?php echo esc_html(sprintf(/* translators: %d product count */ _n('%d sản phẩm', '%d sản phẩm', $found, 'soul'), $found)); ?></span>
 				<label class="s-shop-toolbar__stock">
 					<input type="checkbox" name="in_stock" value="1" <?php checked($stock); ?> onchange="this.form.submit()">
-					<?php esc_html_e('Còn hàng', 'soul'); ?>
+					<?php echo esc_html(soul_t(['vi'=>'Còn hàng','en'=>'In stock'])); ?>
 				</label>
 				<label class="s-shop-toolbar__sort">
-					<span><?php esc_html_e('Sắp xếp', 'soul'); ?></span>
+					<span><?php echo esc_html(soul_t(['vi'=>'Sắp xếp','en'=>'Sort'])); ?></span>
 					<select name="sort" onchange="this.form.submit()">
-						<option value="feat" <?php selected($sort, 'feat'); ?>><?php esc_html_e('Nổi bật', 'soul'); ?></option>
-						<option value="new" <?php selected($sort, 'new'); ?>><?php esc_html_e('Mới nhất', 'soul'); ?></option>
-						<option value="asc" <?php selected($sort, 'asc'); ?>><?php esc_html_e('Giá tăng dần', 'soul'); ?></option>
-						<option value="desc" <?php selected($sort, 'desc'); ?>><?php esc_html_e('Giá giảm dần', 'soul'); ?></option>
+						<option value="feat" <?php selected($sort, 'feat'); ?>><?php echo esc_html(soul_t(['vi'=>'Nổi bật','en'=>'Featured'])); ?></option>
+						<option value="new" <?php selected($sort, 'new'); ?>><?php echo esc_html(soul_t(['vi'=>'Mới nhất','en'=>'Newest'])); ?></option>
+						<option value="asc" <?php selected($sort, 'asc'); ?>><?php echo esc_html(soul_t(['vi'=>'Giá tăng dần','en'=>'Price: low to high'])); ?></option>
+						<option value="desc" <?php selected($sort, 'desc'); ?>><?php echo esc_html(soul_t(['vi'=>'Giá giảm dần','en'=>'Price: high to low'])); ?></option>
 					</select>
 				</label>
 			</div>
@@ -116,7 +116,7 @@ $is_sub = is_tax('soul_collection');
 			]);
 			if (is_array($pages) && $pages !== []) :
 				?>
-				<nav class="s-shop-pages" aria-label="<?php esc_attr_e('Phân trang', 'soul'); ?>">
+				<nav class="s-shop-pages" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Phân trang','en'=>'Pagination'])); ?>">
 					<?php foreach ($pages as $link) : ?>
 						<?php echo wp_kses_post($link); ?>
 					<?php endforeach; ?>
@@ -124,8 +124,8 @@ $is_sub = is_tax('soul_collection');
 			<?php endif; ?>
 		<?php else : ?>
 			<div class="s-shop-empty">
-				<p class="s-shop-empty__title"><?php esc_html_e('Không có sản phẩm phù hợp.', 'soul'); ?></p>
-				<a class="s-shop-empty__btn" href="<?php echo esc_url($shop); ?>"><?php esc_html_e('Xóa bộ lọc', 'soul'); ?></a>
+				<p class="s-shop-empty__title"><?php echo esc_html(soul_t(['vi'=>'Không có sản phẩm phù hợp.','en'=>'No matching products.'])); ?></p>
+				<a class="s-shop-empty__btn" href="<?php echo esc_url($shop); ?>"><?php echo esc_html(soul_t(['vi'=>'Xóa bộ lọc','en'=>'Clear filters'])); ?></a>
 			</div>
 		<?php endif; ?>
 	</div>

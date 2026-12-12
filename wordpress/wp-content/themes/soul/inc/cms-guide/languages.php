@@ -20,6 +20,8 @@ soul_guide_toc(
 		[ 'id' => 'lang-switch', 'label' => '1. Xem ngôn ngữ trong admin' ],
 		[ 'id' => 'lang-translate', 'label' => '2. Tạo / sửa bản dịch' ],
 		[ 'id' => 'lang-front', 'label' => '3. Kiểm tra switcher front' ],
+		[ 'id' => 'lang-faq-11dec', 'label' => '4. FAQ — sửa EN riêng' ],
+		[ 'id' => 'lang-strings', 'label' => '5. Chuỗi giao diện (Translations)' ],
 	]
 );
 soul_guide_open( admin_url( 'edit.php?post_type=page' ) );
@@ -76,13 +78,29 @@ soul_guide_step(
 	'',
 	[
 		'Có: mỗi page/product/space/collection có bản VI và EN riêng. Mở bản EN (cờ Polylang) để sửa chữ/ảnh độc lập.',
-		'Hub Spaces: sửa Page hub (Title + Excerpt + meta Eyebrow) — bản EN qua Polylang + trên page đó.',
-		'Hub Blog: sửa Page được gán <strong>Posts page</strong> (VI) và bản EN tương ứng — Title/Excerpt/Eyebrow hiển thị trên listing.',
-		'Chuỗi chrome / Shop nav: một phần lấy từ theme (soul_t); có thể tinh chỉnh thêm trong Polylang String translations.',
+		'Hub Spaces: sửa Page hub (Title + Excerpt + meta Eyebrow) — bản EN qua Polylang. City/lead/hours trên từng soul_space bản EN.',
+		'Hub Blog: sửa Page <strong>Posts page</strong> (VI + EN). Category tab: dịch term category (News, Brew guides…) qua Polylang.',
 		'Bấm + thêm ngôn ngữ sẽ copy nội dung nguồn vào Auto Draft (theme prefill) — không còn trang trắng.',
 	],
-	'Team tự sửa EN trong admin không cần dev.',
+	'Team tự sửa EN nội dung dài trong admin không cần dev.',
 	'',
+	'',
+	[]
+);
+
+soul_guide_step(
+	'lang-strings',
+	'5. Chuỗi giao diện (String translations)',
+	'',
+	[
+		'Không dùng file .po/.mo để sửa wording trên site — editor không mở được trong Media/Pages.',
+		'Mở <strong>Languages → Translations</strong> (Polylang String translations).',
+		'Nhóm: <strong>SOUL Chrome</strong>, <strong>SOUL Form</strong>, <strong>SOUL Blog</strong>, <strong>SOUL Spaces</strong>.',
+		'Chọn ngôn ngữ EN → sửa chuỗi (Họ tên → Full name, Địa chỉ → Address, …) → Save.',
+		'Front /en/ ưu tiên bản PLL; nếu chưa dịch, theme dùng bản EN mặc định trong code (soul_t).',
+	],
+	'Editor đổi nhãn UI EN không cần deploy code.',
+	admin_url( 'admin.php?page=mlang_strings' ),
 	'',
 	[]
 );

@@ -41,7 +41,7 @@ while (have_posts()) :
 	if (! $col && $terms) {
 		$col = $terms[0];
 	}
-	$col_name = $col ? $col->name : __('Sản phẩm', 'soul');
+	$col_name = $col ? $col->name : soul_t(['vi'=>'Sản phẩm','en'=>'Shop']);
 	$col_url  = $col ? get_term_link($col) : $shop;
 	if (is_wp_error($col_url)) {
 		$col_url = $shop;
@@ -50,22 +50,22 @@ while (have_posts()) :
 	$specs = soul_shop_product_specs($pid);
 
 	$gb_terms = [
-		__('Tỷ lệ chín 100% · độ ẩm < 13%', 'soul'),
-		__('Hạt đen ≤ 0,5% · vỡ, tạp chất 0%', 'soul'),
-		__('Mẫu 1 kg, 5 kg · trên 60 kg liên hệ báo giá', 'soul'),
+		soul_t(['vi'=>'Tỷ lệ chín 100% · độ ẩm < 13%','en'=>'100% ripe · moisture < 13%']),
+		soul_t(['vi'=>'Hạt đen ≤ 0,5% · vỡ, tạp chất 0%','en'=>'Black beans ≤ 0.5% · broken/foreign 0%']),
+		soul_t(['vi'=>'Mẫu 1 kg, 5 kg · trên 60 kg liên hệ báo giá','en'=>'Samples 1 kg, 5 kg · over 60 kg contact for quote']),
 		sprintf(
 			/* translators: 1: email, 2: hotline */
-			__('Email %1$s · Zalo/WhatsApp %2$s', 'soul'),
+			soul_t(['vi'=>'Email %1$s · Zalo/WhatsApp %2$s','en'=>'Email %1$s · Zalo/WhatsApp %2$s']),
 			function_exists('soul_contact') ? soul_contact('email_finerobusta') : 'finerobusta@soulcoffee.vn',
 			function_exists('soul_contact') ? soul_contact('hotline_b2b') : '0908 267 710'
 		),
 	];
 
 	$brew_map = [
-		'ca-phe-pha-phin'         => ['huong-dan-pha-mot-ca-phe-phin-chuan-soul', __('Hướng dẫn pha phin', 'soul')],
-		'ca-phe-pha-may'          => ['huong-dan-pha-espresso-chuan-soul', __('Hướng dẫn pha espresso', 'soul')],
-		'ca-phe-pha-dung-cu'      => ['huong-dan-pha-pour-over-chuan-soul', __('Hướng dẫn pha pour over', 'soul')],
-		'ca-phe-u-lanh-cold-brew' => ['huong-dan-pha-cold-brew-chuan-soul', __('Hướng dẫn pha cold brew', 'soul')],
+		'ca-phe-pha-phin'         => ['huong-dan-pha-mot-ca-phe-phin-chuan-soul', soul_t(['vi'=>'Hướng dẫn pha phin','en'=>'Phin brew guide'])],
+		'ca-phe-pha-may'          => ['huong-dan-pha-espresso-chuan-soul', soul_t(['vi'=>'Hướng dẫn pha espresso','en'=>'Espresso brew guide'])],
+		'ca-phe-pha-dung-cu'      => ['huong-dan-pha-pour-over-chuan-soul', soul_t(['vi'=>'Hướng dẫn pha pour over','en'=>'Pour over brew guide'])],
+		'ca-phe-u-lanh-cold-brew' => ['huong-dan-pha-cold-brew-chuan-soul', soul_t(['vi'=>'Hướng dẫn pha cold brew','en'=>'Cold brew brew guide'])],
 	];
 	$brew = null;
 	foreach ($terms as $t) {
@@ -97,18 +97,18 @@ while (have_posts()) :
 	];
 
 	$price_note = $code === 'gb'
-		? __('Chưa gồm 5% VAT', 'soul')
-		: __('Đã gồm VAT', 'soul');
+		? soul_t(['vi'=>'Chưa gồm 5% VAT','en'=>'Excl. 5% VAT'])
+		: soul_t(['vi'=>'Đã gồm VAT','en'=>'VAT included']);
 	?>
 	<section class="s-shop-pdp" id="top" aria-labelledby="pd-h" data-screen-label="01 Sản phẩm · Chi tiết"
 		data-base-price="<?php echo esc_attr((string) $meta['price']); ?>"
 		data-product-kind="<?php echo esc_attr($code); ?>"
 		data-quote="<?php echo $quote ? '1' : '0'; ?>"
 		data-sold="<?php echo $sold ? '1' : '0'; ?>">
-		<nav class="s-shop-crumb" aria-label="<?php esc_attr_e('Breadcrumb', 'soul'); ?>">
-			<a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Trang chủ', 'soul'); ?></a>
+		<nav class="s-shop-crumb" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Breadcrumb','en'=>'Breadcrumb'])); ?>">
+			<a href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html(soul_t(['vi'=>'Trang chủ','en'=>'Home'])); ?></a>
 			<span class="s-shop-crumb__sep" aria-hidden="true">/</span>
-			<a href="<?php echo esc_url($shop); ?>"><?php esc_html_e('Sản phẩm', 'soul'); ?></a>
+			<a href="<?php echo esc_url($shop); ?>"><?php echo esc_html(soul_t(['vi'=>'Sản phẩm','en'=>'Shop'])); ?></a>
 			<span class="s-shop-crumb__sep" aria-hidden="true">/</span>
 			<a class="s-shop-crumb__cur" href="<?php echo esc_url($col_url); ?>"><?php echo esc_html($col_name); ?></a>
 		</nav>
@@ -155,12 +155,12 @@ while (have_posts()) :
 					<p class="s-shop-pdp__meta">
 						<span class="s-shop-pdp__meta-kind"><?php echo esc_html($kind); ?></span>
 						<?php if ($code === 'gb') : ?>
-							<span class="s-shop-pdp__meta-crop"><?php esc_html_e('New crop 25/26', 'soul'); ?></span>
+							<span class="s-shop-pdp__meta-crop"><?php echo esc_html(soul_t(['vi'=>'New crop 25/26','en'=>'New crop 25/26'])); ?></span>
 						<?php endif; ?>
 					</p>
 					<h1 class="s-shop-pdp__title" id="pd-h"><?php the_title(); ?></h1>
 					<div class="s-shop-pdp__price-row">
-						<span class="s-shop-pdp__price" data-pdp-price><?php echo $quote ? esc_html__('Liên hệ', 'soul') : esc_html(soul_format_vnd($meta['price'])); ?></span>
+						<span class="s-shop-pdp__price" data-pdp-price><?php echo $quote ? esc_html(soul_t(['vi'=>'Liên hệ','en'=>'Contact'])) : esc_html(soul_format_vnd($meta['price'])); ?></span>
 						<span class="s-shop-pdp__price-note" data-pdp-note><?php echo esc_html($price_note); ?></span>
 					</div>
 				</div>
@@ -187,24 +187,24 @@ while (have_posts()) :
 
 				<?php if ($sold) : ?>
 					<div class="s-shop-pdp__sold">
-						<span><?php esc_html_e('Lô này đã hết. Để lại thông tin để được báo khi có mùa vụ mới.', 'soul'); ?></span>
-						<a href="<?php echo esc_url($solutions); ?>"><?php esc_html_e('Báo cho tôi', 'soul'); ?> ↗</a>
+						<span><?php echo esc_html(soul_t(['vi'=>'Lô này đã hết. Để lại thông tin để được báo khi có mùa vụ mới.','en'=>'This lot is sold out. Leave your details to be notified of the next crop.'])); ?></span>
+						<a href="<?php echo esc_url($solutions); ?>"><?php echo esc_html(soul_t(['vi'=>'Báo cho tôi','en'=>'Notify me'])); ?> ↗</a>
 					</div>
 				<?php else : ?>
 					<div class="s-shop-pdp__buy" data-pdp-buy>
-						<div class="s-shop-pdp__qty" role="group" aria-label="<?php esc_attr_e('Số lượng', 'soul'); ?>">
+						<div class="s-shop-pdp__qty" role="group" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Số lượng','en'=>'Quantity'])); ?>">
 							<button type="button" data-pdp-dec aria-label="−">−</button>
 							<span data-pdp-qty aria-live="polite">1</span>
 							<button type="button" data-pdp-inc aria-label="+">+</button>
 						</div>
 						<button type="button" class="s-shop-pdp__atc" data-pdp-atc data-product="<?php echo esc_attr(wp_json_encode($payload, JSON_UNESCAPED_UNICODE)); ?>">
-							<?php esc_html_e('Thêm vào giỏ', 'soul'); ?>
+							<?php echo esc_html(soul_t(['vi'=>'Thêm vào giỏ','en'=>'Add to cart'])); ?>
 						</button>
 						<a class="s-shop-pdp__buynow" href="<?php echo esc_url(get_permalink((int) get_option('soul_checkout_page_id')) ?: home_url('/checkout/')); ?>" data-pdp-buynow>
-							<?php esc_html_e('Mua ngay', 'soul'); ?>
+							<?php echo esc_html(soul_t(['vi'=>'Mua ngay','en'=>'Buy now'])); ?>
 						</a>
 						<a class="s-shop-pdp__quote" href="<?php echo esc_url($solutions); ?>" data-pdp-quote hidden>
-							<?php esc_html_e('Liên hệ báo giá', 'soul'); ?> ↗
+							<?php echo esc_html(soul_t(['vi'=>'Liên hệ báo giá','en'=>'Request a quote'])); ?> ↗
 						</a>
 					</div>
 				<?php endif; ?>
@@ -221,7 +221,7 @@ while (have_posts()) :
 				<?php if ($brew && $brew_url) : ?>
 					<a class="s-shop-pdp__brew" href="<?php echo esc_url($brew_url); ?>">
 						<span>
-							<span class="s-shop-pdp__brew-k"><?php esc_html_e('Hướng dẫn pha', 'soul'); ?></span>
+							<span class="s-shop-pdp__brew-k"><?php echo esc_html(soul_t(['vi'=>'Hướng dẫn pha','en'=>'Brew guide'])); ?></span>
 							<?php echo esc_html($brew[1]); ?>
 						</span>
 						<span aria-hidden="true">↗</span>
@@ -300,7 +300,7 @@ while (have_posts()) :
 		?>
 		<section class="s-shop-related" aria-labelledby="rl-h" data-screen-label="03 Sản phẩm · Liên quan">
 			<div class="s-shop-related__head">
-				<h2 class="s-shop-related__title" id="rl-h"><?php esc_html_e('Sản phẩm liên quan', 'soul'); ?></h2>
+				<h2 class="s-shop-related__title" id="rl-h"><?php echo esc_html(soul_t(['vi'=>'Sản phẩm liên quan','en'=>'Related products'])); ?></h2>
 				<a class="s-shop-related__more" href="<?php echo esc_url($col_url); ?>"><?php echo esc_html($col_name); ?> ↗</a>
 			</div>
 			<ul class="s-shop-related__grid">
@@ -321,7 +321,7 @@ while (have_posts()) :
 							<span class="s-shop-related__kind"><?php echo esc_html($r_kind); ?></span>
 							<span class="s-shop-related__name"><?php the_title(); ?></span>
 							<span class="s-shop-related__price">
-								<?php echo $r_quote || $r_meta['price'] <= 0 ? esc_html__('Liên hệ', 'soul') : esc_html(soul_format_vnd($r_meta['price'])); ?>
+								<?php echo $r_quote || $r_meta['price'] <= 0 ? esc_html(soul_t(['vi'=>'Liên hệ','en'=>'Contact'])) : esc_html(soul_format_vnd($r_meta['price'])); ?>
 							</span>
 						</a>
 					</li>

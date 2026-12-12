@@ -13,7 +13,7 @@ $opts  = soul_shop_product_opts($pid);
 $badge = soul_shop_product_badge($pid);
 $sold  = ! $meta['in_stock'];
 $quote = $meta['quote_only'] || ($code === 'gb' && $meta['price'] <= 0);
-$unit  = ($code === 'gb' && ! $quote) ? __(' / kg', 'soul') : '';
+$unit  = ($code === 'gb' && ! $quote) ? soul_t(['vi'=>' / kg','en'=>' / kg']) : '';
 
 $pick = soul_shop_product_pick_info($pid);
 $payload = [
@@ -29,7 +29,7 @@ $payload = [
 	'facts' => $pick['facts'],
 ];
 
-$btn_label = $quote ? __('Liên hệ', 'soul') : ($sold ? __('Hết hàng', 'soul') : '+ ' . __('Thêm', 'soul'));
+$btn_label = $quote ? soul_t(['vi'=>'Liên hệ','en'=>'Contact']) : ($sold ? soul_t(['vi'=>'Hết hàng','en'=>'Sold out']) : '+ ' . soul_t(['vi'=>'Thêm','en'=>'Add']));
 ?>
 <article <?php post_class('s-shop-card'); ?> data-shop-card data-name="<?php echo esc_attr(mb_strtolower(get_the_title())); ?>">
 	<a class="s-shop-card__media<?php echo $sold ? ' is-sold' : ''; ?>" href="<?php the_permalink(); ?>" aria-label="<?php the_title_attribute(); ?>">
@@ -45,7 +45,7 @@ $btn_label = $quote ? __('Liên hệ', 'soul') : ($sold ? __('Hết hàng', 'sou
 	<div class="s-shop-card__foot">
 		<span class="s-shop-card__price">
 			<?php if ($quote) : ?>
-				<?php esc_html_e('Liên hệ', 'soul'); ?>
+				<?php echo esc_html(soul_t(['vi'=>'Liên hệ','en'=>'Contact'])); ?>
 			<?php else : ?>
 				<?php echo esc_html(soul_format_vnd($meta['price'])); ?><span class="s-shop-card__unit"><?php echo esc_html($unit); ?></span>
 			<?php endif; ?>
@@ -53,14 +53,14 @@ $btn_label = $quote ? __('Liên hệ', 'soul') : ($sold ? __('Hết hàng', 'sou
 		<?php if ($quote) : ?>
 			<a class="s-shop-card__btn" href="<?php the_permalink(); ?>"><?php echo esc_html($btn_label); ?></a>
 		<?php elseif ($sold) : ?>
-			<button type="button" class="s-shop-card__btn" disabled aria-label="<?php esc_attr_e('Hết hàng', 'soul'); ?>"><?php echo esc_html($btn_label); ?></button>
+			<button type="button" class="s-shop-card__btn" disabled aria-label="<?php echo esc_attr(soul_t(['vi'=>'Hết hàng','en'=>'Sold out'])); ?>"><?php echo esc_html($btn_label); ?></button>
 		<?php elseif ($opts !== []) : ?>
 			<button
 				type="button"
 				class="s-shop-card__btn"
 				data-shop-quick
 				data-product="<?php echo esc_attr(wp_json_encode($payload, JSON_UNESCAPED_UNICODE)); ?>"
-				aria-label="<?php echo esc_attr(sprintf(/* translators: product name */ __('Thêm vào giỏ: %s', 'soul'), get_the_title())); ?>"
+				aria-label="<?php echo esc_attr(sprintf(/* translators: product name */ soul_t(['vi'=>'Thêm vào giỏ: %s','en'=>'Add to cart: %s']), get_the_title())); ?>"
 			><?php echo esc_html($btn_label); ?></button>
 		<?php else : ?>
 			<button
@@ -69,7 +69,7 @@ $btn_label = $quote ? __('Liên hệ', 'soul') : ($sold ? __('Hết hàng', 'sou
 				data-component="add-to-cart"
 				data-open-drawer="true"
 				data-product="<?php echo esc_attr(wp_json_encode($payload, JSON_UNESCAPED_UNICODE)); ?>"
-				aria-label="<?php echo esc_attr(sprintf(/* translators: product name */ __('Thêm vào giỏ: %s', 'soul'), get_the_title())); ?>"
+				aria-label="<?php echo esc_attr(sprintf(/* translators: product name */ soul_t(['vi'=>'Thêm vào giỏ: %s','en'=>'Add to cart: %s']), get_the_title())); ?>"
 			><?php echo esc_html($btn_label); ?></button>
 		<?php endif; ?>
 	</div>

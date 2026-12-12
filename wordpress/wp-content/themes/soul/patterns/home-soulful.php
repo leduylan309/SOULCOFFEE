@@ -6,10 +6,10 @@
  */
 $soulful_url = soul_home_term_url('soulful-flavours');
 $items = [
-	['cay', 'Cay', 'Pha phin', 'Fine Robusta TR Red Honey', '04-soulful/Soulful-Cay.jpg', 200000],
-	['nong', 'Nồng', 'Pha máy', 'Fine Robusta TR Soul Yeast', '04-soulful/Soulful-Nong.jpg', 200000],
-	['thom', 'Thơm', 'Ủ lạnh', 'Fine Robusta TR Cần Wine Yeast', '04-soulful/Soulful-Thom.jpg', 200000],
-	['ngot', 'Ngọt', 'Pha thủ công', 'Fine Robusta TR Natural Cần Wine Yeast', '04-soulful/Soulful-Ngot.jpg', 220000],
+	['soulful2026-cay-phin-fine-ro', 'Cay', 'Pha phin', 'Fine Robusta TR Red Honey', '04-soulful/Soulful-Cay.jpg', 200000],
+	['soulful2025-nong-espresso-fine-ro-top7-vietnam-coffee-producer', 'Nồng', 'Pha máy', 'Fine Robusta TR Soul Yeast', '04-soulful/Soulful-Nong.jpg', 200000],
+	['soulful2026-thom-coldbrew-can-wine-vietnam-fine-robusta', 'Thơm', 'Ủ lạnh', 'Fine Robusta TR Cần Wine Yeast', '04-soulful/Soulful-Thom.jpg', 200000],
+	['soulful2026-ngot-brewing-tr-can-wine-fine-robusta', 'Ngọt', 'Pha thủ công', 'Fine Robusta TR Natural Cần Wine Yeast', '04-soulful/Soulful-Ngot.jpg', 220000],
 ];
 ?>
 <!-- wp:group {"align":"full","className":"s-home-soulful is-style-surface-ink","anchor":"soulful","layout":{"type":"default"}} -->

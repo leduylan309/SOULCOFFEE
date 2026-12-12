@@ -11,7 +11,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-define('SOUL_VERSION', '2.7.0');
+define('SOUL_VERSION', '2.8.1');
 define('SOUL_DIR', get_template_directory());
 define('SOUL_URI', get_template_directory_uri());
 

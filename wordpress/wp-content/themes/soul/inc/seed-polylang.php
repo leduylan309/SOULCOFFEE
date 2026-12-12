@@ -117,6 +117,31 @@ function soul_pll_seed_en_collections(): void {
 	}
 }
 
+/** Seed EN translations for blog categories (SoT). Idempotent. */
+function soul_pll_seed_en_blog_categories(): void {
+	if ( ! function_exists( 'soul_blog_categories_sot' ) || ! function_exists( 'soul_pll_duplicate_term_to_en' ) ) {
+		return;
+	}
+	foreach ( soul_blog_categories_sot() as $row ) {
+		$term = get_term_by( 'slug', $row['slug'], 'category' );
+		if ( ! $term instanceof WP_Term ) {
+			continue;
+		}
+		$en_id = soul_pll_duplicate_term_to_en(
+			(int) $term->term_id,
+			'category',
+			(string) ( $row['name_en'] ?? $row['name'] )
+		);
+		if ( $en_id > 0 && ! empty( $row['intro_en'] ) ) {
+			wp_update_term(
+				$en_id,
+				'category',
+				[ 'description' => (string) $row['intro_en'] ]
+			);
+		}
+	}
+}
+
 function soul_pll_seed_en_products_spaces(): void {
 	// Featured / Soulful products + all spaces.
 	$product_ids = get_posts(
@@ -349,13 +374,138 @@ add_action(
 		soul_pll_ensure_languages();
 		soul_pll_assign_existing_to_vi();
 		soul_pll_seed_en_collections();
+		soul_pll_seed_en_blog_categories();
 		soul_pll_seed_en_pages();
 		soul_pll_seed_en_products_spaces();
 		if ( function_exists( 'soul_nav_clear_menu' ) ) {
 			soul_pll_seed_en_menus();
 		}
 		update_option( 'soul_pll_content_v1', 1, false );
+		update_option( 'soul_pll_blog_cats_en_v1', 1, false );
 		flush_rewrite_rules( false );
 	},
 	50
+);
+
+/** Backfill EN blog categories on existing installs (after v1 content seed). */
+add_action(
+	'init',
+	static function (): void {
+		if ( get_option( 'soul_pll_blog_cats_en_v1' ) ) {
+			return;
+		}
+		if ( ! function_exists( 'pll_set_term_language' ) || ! function_exists( 'pll_languages_list' ) ) {
+			return;
+		}
+		if ( pll_languages_list() === [] ) {
+			return;
+		}
+		soul_pll_seed_en_blog_categories();
+		update_option( 'soul_pll_blog_cats_en_v1', 1, false );
+	},
+	51
+);
+
+/**
+ * Patch EN soul_space meta + baked chrome labels (city/lead/hours + content strings).
+ */
+function soul_pll_patch_en_spaces(): void {
+	if ( ! function_exists( 'pll_get_post' ) ) {
+		return;
+	}
+	$by_slug = [
+		'bmt' => [
+			'city'   => 'Buon Ma Thuot',
+			'region' => 'Buon Ma Thuot · Dak Lak',
+			'hours'  => '07:00 – 20:00 · Daily',
+			'lead'   => 'Soul Buon Ma Thuot is where it all began.',
+		],
+		'hcm' => [
+			'city'   => 'Ho Chi Minh City',
+			'region' => 'Ho Chi Minh City',
+			'hours'  => '07:00 – 18:00 · Daily',
+			'lead'   => 'Soul Ho Chi Minh City brings Soul into city life.',
+		],
+		'hn'  => [
+			'city'   => 'Hanoi',
+			'region' => 'Hanoi',
+			'hours'  => "Mon – Thu: 07:00 – 18:00\nFri – Sun: 07:00 – 22:00",
+			'lead'   => 'Soul Hanoi brings Vietnamese coffee into the capital.',
+		],
+		'bn'  => [
+			'city'   => 'Ba Na Hills',
+			'region' => 'Ba Na Hills · Da Nang',
+			'hours'  => '09:00 – 17:00 · Daily',
+			'lead'   => 'Soul Ba Na brings Vietnamese coffee to one of Da Nang’s most special destinations.',
+		],
+		'dn'  => [
+			'city'   => 'Da Nang',
+			'region' => 'An Thuong · Da Nang',
+			'hours'  => '07:00 – 20:00 · Daily',
+			'lead'   => 'Soul Da Nang brings Soul closer to everyday life in An Thuong.',
+		],
+	];
+	$content_map = [
+		'>Trang chủ<'        => '>Home<',
+		'>Cửa hàng<'         => '>Spaces<',
+		'>Địa chỉ<'          => '>Address<',
+		'>Giờ mở cửa<'       => '>Hours<',
+		'>Xem menu ↗<'       => '>View menu ↗<',
+		'>Xem menu<'         => '>View menu<',
+		'>Chỉ đường<'        => '>Directions<',
+		'>Khám phá<'         => '>Explore<',
+		'Hằng ngày'          => 'Daily',
+		'Thứ 2 – Thứ 5'      => 'Mon – Thu',
+		'Thứ 6 – Chủ nhật'   => 'Fri – Sun',
+	];
+
+	foreach ( $by_slug as $slug => $en ) {
+		$vi = get_page_by_path( $slug, OBJECT, 'soul_space' );
+		if ( ! $vi instanceof WP_Post ) {
+			continue;
+		}
+		$en_id = (int) pll_get_post( (int) $vi->ID, 'en' );
+		if ( $en_id <= 0 ) {
+			$en_id = soul_pll_duplicate_post_to_en( (int) $vi->ID );
+		}
+		if ( $en_id <= 0 ) {
+			continue;
+		}
+		update_post_meta( $en_id, 'soul_city', $en['city'] );
+		update_post_meta( $en_id, 'soul_region', $en['region'] );
+		update_post_meta( $en_id, 'soul_hours', $en['hours'] );
+		$post = get_post( $en_id );
+		if ( ! $post instanceof WP_Post ) {
+			continue;
+		}
+		$content = (string) $post->post_content;
+		foreach ( $content_map as $from => $to ) {
+			$content = str_replace( $from, $to, $content );
+		}
+		wp_update_post(
+			[
+				'ID'           => $en_id,
+				'post_excerpt' => $en['lead'],
+				'post_content' => $content,
+			]
+		);
+	}
+}
+
+add_action(
+	'init',
+	static function (): void {
+		if ( get_option( 'soul_pll_spaces_en_v1' ) ) {
+			return;
+		}
+		if ( ! function_exists( 'pll_get_post' ) || ! function_exists( 'pll_languages_list' ) ) {
+			return;
+		}
+		if ( pll_languages_list() === [] ) {
+			return;
+		}
+		soul_pll_patch_en_spaces();
+		update_option( 'soul_pll_spaces_en_v1', 1, false );
+	},
+	52
 );

@@ -506,11 +506,11 @@ function soul_shop_product_opts(int $post_id): array {
 		return [
 			[
 				'id'     => 'w',
-				'label'  => __('Quy cách', 'soul'),
+				'label'  => soul_t(['vi'=>'Quy cách','en'=>'Pack size']),
 				'values' => [
 					['1', '1 kg', 1.0],
 					['5', '5 kg', 5.0],
-					['60', __('> 60 kg · liên hệ báo giá', 'soul'), 0.0],
+					['60', soul_t(['vi'=>'> 60 kg · liên hệ báo giá','en'=>'> 60 kg · contact for quote']), 0.0],
 				],
 			],
 		];
@@ -519,7 +519,7 @@ function soul_shop_product_opts(int $post_id): array {
 		return [
 			[
 				'id'     => 'w',
-				'label'  => __('Trọng lượng', 'soul'),
+				'label'  => soul_t(['vi'=>'Trọng lượng','en'=>'Weight']),
 				'values' => [
 					['200', '200 g', 1.0],
 					['500', '500 g', 2.3],
@@ -527,10 +527,10 @@ function soul_shop_product_opts(int $post_id): array {
 			],
 			[
 				'id'     => 'g',
-				'label'  => __('Phân loại', 'soul'),
+				'label'  => soul_t(['vi'=>'Phân loại','en'=>'Grind']),
 				'values' => [
-					['whole', __('Nguyên hạt', 'soul'), 1.0],
-					['ground', __('Xay sẵn', 'soul'), 1.0],
+					['whole', soul_t(['vi'=>'Nguyên hạt','en'=>'Whole bean']), 1.0],
+					['ground', soul_t(['vi'=>'Xay sẵn','en'=>'Ground']), 1.0],
 				],
 			],
 		];

@@ -7,15 +7,71 @@
 
 declare(strict_types=1);
 
-/** @return list<array{slug:string,name:string,intro:string}> */
+/**
+ * @return list<array{slug:string,name:string,name_en:string,intro:string,intro_en:string}>
+ */
 function soul_blog_categories_sot(): array {
 	return [
-		['slug' => 'news', 'name' => 'Tin tức', 'intro' => 'Tin mới nhất từ Soul: mùa vụ, giải thưởng, sự kiện và những dòng cà phê đặc sản vừa về.'],
-		['slug' => 'soul-megazine', 'name' => 'Soul Megazine', 'intro' => 'Ấn phẩm thường niên và những bài viết dài về con người, vùng đất và hành trình Fine Robusta.'],
-		['slug' => 'how-to-make-coffee', 'name' => 'Hướng dẫn pha', 'intro' => 'Công thức pha chuẩn Soul cho từng dụng cụ: phin, pour over, espresso, cold brew và túi lọc.'],
-		['slug' => 'recruitment', 'name' => 'Tuyển dụng', 'intro' => 'Cùng Soul mang cà phê Việt đến gần hơn với mọi người. Các vị trí đang mở tại hệ thống cửa hàng.'],
-		['slug' => 'soul-achievements', 'name' => 'Thành tựu', 'intro' => 'Giải thưởng, chứng nhận và những cột mốc Soul cùng bà con nông dân đạt được.'],
+		[
+			'slug'     => 'news',
+			'name'     => 'Tin tức',
+			'name_en'  => 'News',
+			'intro'    => 'Tin mới nhất từ Soul: mùa vụ, giải thưởng, sự kiện và những dòng cà phê đặc sản vừa về.',
+			'intro_en' => 'Latest from Soul: harvests, awards, events and specialty lots just in.',
+		],
+		[
+			'slug'     => 'soul-megazine',
+			'name'     => 'Soul Megazine',
+			'name_en'  => 'Soul Megazine',
+			'intro'    => 'Ấn phẩm thường niên và những bài viết dài về con người, vùng đất và hành trình Fine Robusta.',
+			'intro_en' => 'Annual magazine and long reads on people, place and Fine Robusta.',
+		],
+		[
+			'slug'     => 'how-to-make-coffee',
+			'name'     => 'Hướng dẫn pha',
+			'name_en'  => 'Brew guides',
+			'intro'    => 'Công thức pha chuẩn Soul cho từng dụng cụ: phin, pour over, espresso, cold brew và túi lọc.',
+			'intro_en' => 'Soul brew recipes for phin, pour over, espresso, cold brew and drip bags.',
+		],
+		[
+			'slug'     => 'recruitment',
+			'name'     => 'Tuyển dụng',
+			'name_en'  => 'Careers',
+			'intro'    => 'Cùng Soul mang cà phê Việt đến gần hơn với mọi người. Các vị trí đang mở tại hệ thống cửa hàng.',
+			'intro_en' => 'Join Soul bringing Vietnamese coffee closer to everyone. Open roles across our stores.',
+		],
+		[
+			'slug'     => 'soul-achievements',
+			'name'     => 'Thành tựu',
+			'name_en'  => 'Achievements',
+			'intro'    => 'Giải thưởng, chứng nhận và những cột mốc Soul cùng bà con nông dân đạt được.',
+			'intro_en' => 'Awards, certifications and milestones Soul and farming partners have reached.',
+		],
 	];
+}
+
+/** Resolve category term for current language (VI SoT slug → EN translation when needed). */
+function soul_blog_term_for_lang( string $vi_slug ): ?\WP_Term {
+	$term = get_term_by( 'slug', $vi_slug, 'category' );
+	if ( ! $term instanceof \WP_Term ) {
+		$term = get_term_by( 'slug', $vi_slug . '-en', 'category' );
+	}
+	if ( ! $term instanceof \WP_Term ) {
+		return null;
+	}
+	if ( function_exists( 'pll_get_term' ) && function_exists( 'pll_current_language' ) ) {
+		$lang = pll_current_language( 'slug' );
+		if ( is_string( $lang ) && $lang !== '' ) {
+			$tr = pll_get_term( (int) $term->term_id, $lang );
+			if ( $tr ) {
+				$resolved = get_term( (int) $tr, 'category' );
+				if ( $resolved instanceof \WP_Term ) {
+					return $resolved;
+				}
+			}
+		}
+	}
+	return $term;
 }
 
 function soul_blog_url(): string {
@@ -132,7 +188,7 @@ function soul_blog_listing_context(): array {
 	$ids   = wp_list_pluck($query->posts, 'ID');
 	wp_reset_postdata();
 
-	$is_jobs = $ctx_slug === 'recruitment' && $q === '';
+	$is_jobs = in_array( $ctx_slug, [ 'recruitment', 'recruitment-en' ], true ) && $q === '';
 	$featured_id = null;
 	$rest_ids    = $ids;
 
@@ -147,23 +203,36 @@ function soul_blog_listing_context(): array {
 	$slice      = array_slice($rest_ids, ($page - 1) * $per, $per);
 
 	$sot_cats = soul_blog_categories_sot();
+	$lang     = function_exists( 'soul_get_lang' ) ? soul_get_lang() : 'vi';
 	$all_count = (int) wp_count_posts('post')->publish;
 	$cats = [
 		[
-			'label'  => __('Tất cả', 'soul'),
+			'label'  => soul_t( [ 'vi' => 'Tất cả', 'en' => 'All' ] ),
 			'count'  => $all_count,
 			'url'    => $blog,
 			'active' => ! is_category() && ! is_tag(),
 		],
 	];
 	foreach ($sot_cats as $row) {
-		$term = get_term_by('slug', $row['slug'], 'category');
+		$term = soul_blog_term_for_lang( $row['slug'] );
 		$count = $term instanceof \WP_Term ? (int) $term->count : 0;
+		$fallback_name = $lang === 'en' ? ( $row['name_en'] ?? $row['name'] ) : $row['name'];
+		$active = false;
+		if ( is_category() ) {
+			$q = get_queried_object();
+			if ( $q instanceof \WP_Term && $term instanceof \WP_Term ) {
+				$active = (int) $q->term_id === (int) $term->term_id
+					|| $q->slug === $row['slug']
+					|| $q->slug === $row['slug'] . '-en';
+			} else {
+				$active = is_category( $row['slug'] ) || is_category( $row['slug'] . '-en' );
+			}
+		}
 		$cats[] = [
-			'label'  => $term instanceof \WP_Term ? $term->name : $row['name'],
+			'label'  => $term instanceof \WP_Term ? $term->name : $fallback_name,
 			'count'  => $count,
-			'url'    => $term instanceof \WP_Term ? get_category_link($term) : $blog,
-			'active' => is_category($row['slug']),
+			'url'    => $term instanceof \WP_Term ? get_category_link( $term ) : $blog,
+			'active' => $active,
 		];
 	}
 
@@ -223,9 +292,10 @@ function soul_blog_listing_context(): array {
 		$desc    = $term instanceof \WP_Term ? term_description($term) : '';
 		$intro   = $desc !== '' ? wp_strip_all_tags($desc) : $intro;
 		foreach ($sot_cats as $row) {
-			if ($row['slug'] === $ctx_slug) {
+			$match = $row['slug'] === $ctx_slug || $row['slug'] . '-en' === $ctx_slug;
+			if ($match) {
 				if ($intro === '' || $desc === '') {
-					$intro = $row['intro'];
+					$intro = $lang === 'en' ? ( $row['intro_en'] ?? $row['intro'] ) : $row['intro'];
 				}
 				break;
 			}
@@ -235,8 +305,8 @@ function soul_blog_listing_context(): array {
 		$title   = '#' . ($term instanceof \WP_Term ? $term->slug : $tag_slug);
 		$crumb   = $title;
 		$has_sub = true;
-		$eyebrow = __('Bài viết gắn thẻ', 'soul');
-		$intro   = __('Tất cả bài viết có chung chủ đề này, từ mọi chuyên mục.', 'soul');
+		$eyebrow = soul_t( [ 'vi' => 'Bài viết gắn thẻ', 'en' => 'Tagged posts' ] );
+		$intro   = soul_t( [ 'vi' => 'Tất cả bài viết có chung chủ đề này, từ mọi chuyên mục.', 'en' => 'All posts sharing this topic, across categories.' ] );
 	}
 
 	$featured = null;
@@ -257,7 +327,7 @@ function soul_blog_listing_context(): array {
 			$role = preg_replace('/^(Tuyển dụng|Hiring):\s*/u', '', $c['title']) ?: $c['title'];
 			$jobs[] = [
 				'role'  => $role,
-				'type'  => __('Toàn thời gian', 'soul'),
+				'type'  => soul_t( [ 'vi' => 'Toàn thời gian', 'en' => 'Full time' ] ),
 				'where' => $where,
 				'date'  => $c['date'],
 				'url'   => $c['url'],
@@ -282,8 +352,8 @@ function soul_blog_listing_context(): array {
 		'eyebrow'       => $eyebrow,
 		'crumb'         => $crumb,
 		'has_sub_crumb' => $has_sub,
-		'grid_label'    => count($ids) . ' ' . __('bài viết', 'soul'),
-		'page_label'    => __('Trang', 'soul') . ' ' . $pad($page) . ' / ' . $pad($pages),
+		'grid_label'    => count($ids) . ' ' . soul_t( [ 'vi' => 'bài viết', 'en' => 'posts' ] ),
+		'page_label'    => soul_t( [ 'vi' => 'Trang', 'en' => 'Page' ] ) . ' ' . $pad($page) . ' / ' . $pad($pages),
 		'cats'          => $cats,
 		'featured'      => $featured,
 		'grid'          => $grid,
@@ -356,7 +426,7 @@ function soul_blog_adjacent(int $post_id): array {
 	// Older = next in DESC list (higher index).
 	if (isset($ids[$idx + 1])) {
 		$out[] = [
-			'label' => __('← Bài trước', 'soul'),
+			'label' => soul_t( [ 'vi' => '← Bài trước', 'en' => '← Previous' ] ),
 			'title' => get_the_title((int) $ids[$idx + 1]),
 			'url'   => (string) get_permalink((int) $ids[$idx + 1]),
 			'align' => 'left',
@@ -364,7 +434,7 @@ function soul_blog_adjacent(int $post_id): array {
 	}
 	if ($idx > 0) {
 		$out[] = [
-			'label' => __('Bài sau →', 'soul'),
+			'label' => soul_t( [ 'vi' => 'Bài sau →', 'en' => 'Next →' ] ),
 			'title' => get_the_title((int) $ids[$idx - 1]),
 			'url'   => (string) get_permalink((int) $ids[$idx - 1]),
 			'align' => 'right',

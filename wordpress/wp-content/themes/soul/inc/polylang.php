@@ -129,6 +129,58 @@ function soul_pll_register_strings(): void {
 	foreach ( $extra as $name => $string ) {
 		pll_register_string( $name, $string, $group, false );
 	}
+
+	$form = [
+		'soul_form_full_name'   => 'Họ tên',
+		'soul_form_full_name2'  => 'Họ và tên',
+		'soul_form_company'     => 'Tên doanh nghiệp',
+		'soul_form_email'       => 'Email',
+		'soul_form_phone'       => 'Số điện thoại',
+		'soul_form_interest'    => 'Quan tâm đến',
+		'soul_form_message'     => 'Nội dung cần trao đổi',
+		'soul_form_topic'       => 'Chủ đề',
+		'soul_form_send'        => 'Gửi thông tin',
+		'soul_form_send_msg'    => 'Gửi lời nhắn',
+		'soul_form_nl'          => 'Đăng ký ↗',
+		'soul_form_email_ph'    => 'Email của bạn',
+		'soul_interest_green'   => 'Nhân xanh',
+		'soul_interest_roast'   => 'Cà phê rang',
+		'soul_interest_train'   => 'Đào tạo',
+		'soul_interest_ws'      => 'Workshop & sự kiện',
+		'soul_interest_gift'    => 'Quà tặng doanh nghiệp',
+		'soul_interest_menu'    => 'Phát triển menu & quầy bar',
+	];
+	foreach ( $form as $name => $string ) {
+		pll_register_string( $name, $string, 'SOUL Form', false );
+	}
+
+	$blog = [
+		'soul_blog_all'         => 'Tất cả',
+		'soul_blog_search'      => 'Tìm bài viết',
+		'soul_blog_latest'      => 'Mới nhất',
+		'soul_blog_read'        => 'Đọc bài',
+		'soul_blog_empty'       => 'Không tìm thấy bài viết phù hợp.',
+		'soul_blog_clear'       => 'Xóa tìm kiếm',
+		'soul_blog_author'      => 'Người viết',
+		'soul_blog_mins'        => 'phút đọc',
+		'soul_blog_toc'         => 'Nội dung bài viết',
+		'soul_blog_more'        => 'Thêm từ',
+		'soul_blog_view_all'    => 'Xem tất cả',
+	];
+	foreach ( $blog as $name => $string ) {
+		pll_register_string( $name, $string, 'SOUL Blog', false );
+	}
+
+	$spaces = [
+		'soul_space_address'  => 'Địa chỉ',
+		'soul_space_hours'    => 'Giờ mở cửa',
+		'soul_space_explore'  => 'Khám phá không gian',
+		'soul_space_dirs'     => 'Chỉ đường',
+		'soul_space_menu'     => 'Xem menu',
+	];
+	foreach ( $spaces as $name => $string ) {
+		pll_register_string( $name, $string, 'SOUL Spaces', false );
+	}
 }
 
 add_action( 'init', 'soul_pll_register_strings', 20 );

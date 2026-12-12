@@ -7,10 +7,10 @@
 $shop = soul_home_shop_url();
 /* Order matches html/Home.html PRODUCTS */
 $products = [
-	['lib', '02-featured/gb_sfr26_libe.jpg', 'Mùa vụ mới 25/26', 'Nhân xanh · Specialty Liberica', 'GB-SFR-Liberica', 'Vỏ cam, chanh dây, lá xá xị, gợi vị đào', "M'Drak, Đắk Lắk · Natural – lên men Soul Yeast", 450000],
-	['oesp', '02-featured/espresso_fine_ro.jpg', 'Pha máy', 'Cà phê rang · Fine Robusta', 'Origin Espresso — Fine Robusta', 'Cacao, mật ong, ca-ra-men, đậm ngọt', 'Buôn Ma Thuột · Robusta TR · Khô (Natural) · Rang đậm vừa', 170000],
-	['prem', '02-featured/premium_coffee_1st_thumbnail.jpg', 'Pha phin · Pha máy', 'Cà phê rang · Robusta chất lượng cao', 'Premium Coffee — Robusta', 'Chocolate, mật ong, trà đen, gu đắng đậm', 'Buôn Ma Thuột · Robusta · Khô (Natural) · Rang đậm vừa', 250000],
-	['ophin', '02-featured/phin_finero.jpg', 'Pha phin', 'Cà phê rang · Fine Robusta', 'Origin Vietnamese Phin — Fine Robusta', 'Cacao, mật ong, ca-ra-men, đậm ngọt', 'Buôn Ma Thuột · Robusta TR · Khô (Natural) · Rang đậm vừa', 170000],
+	['vietnam-specialty-liberica-natural-dak-lak', '02-featured/gb_sfr26_libe.jpg', 'Mùa vụ mới 25/26', 'Nhân xanh · Specialty Liberica', 'GB-SFR-Liberica', 'Vỏ cam, chanh dây, lá xá xị, gợi vị đào', "M'Drak, Đắk Lắk · Natural – lên men Soul Yeast", 450000],
+	['ca-phe-fine-robusta-buon-ma-thuot-pha-may', '02-featured/espresso_fine_ro.jpg', 'Pha máy', 'Cà phê rang · Fine Robusta', 'Origin Espresso — Fine Robusta', 'Cacao, mật ong, ca-ra-men, đậm ngọt', 'Buôn Ma Thuột · Robusta TR · Khô (Natural) · Rang đậm vừa', 170000],
+	['ca-phe-chat-luong-cao-arabica-robusta-pha-may-pha-phin', '02-featured/premium_coffee_1st_thumbnail.jpg', 'Pha phin · Pha máy', 'Cà phê rang · Robusta chất lượng cao', 'Premium Coffee — Robusta', 'Chocolate, mật ong, trà đen, gu đắng đậm', 'Buôn Ma Thuột · Robusta · Khô (Natural) · Rang đậm vừa', 250000],
+	['ca-phe-fine-robusta-buon-ma-thuot-pha-phin', '02-featured/phin_finero.jpg', 'Pha phin', 'Cà phê rang · Fine Robusta', 'Origin Vietnamese Phin — Fine Robusta', 'Cacao, mật ong, ca-ra-men, đậm ngọt', 'Buôn Ma Thuột · Robusta TR · Khô (Natural) · Rang đậm vừa', 170000],
 ];
 ?>
 <!-- wp:group {"align":"full","className":"s-home-featured","anchor":"featured","layout":{"type":"default"}} -->

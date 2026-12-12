@@ -192,9 +192,9 @@ add_action(
 		);
 		?>
 		<div id="soul-mkt-popup" class="soul-mkt-popup" hidden data-soul-mkt="<?php echo esc_attr( (string) $payload ); ?>">
-			<button type="button" class="soul-mkt-popup__scrim" data-soul-mkt-close aria-label="<?php esc_attr_e( 'Đóng', 'soul' ); ?>"></button>
-			<div class="soul-mkt-popup__dialog" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Thông báo', 'soul' ); ?>">
-				<button type="button" class="soul-mkt-popup__x" data-soul-mkt-close aria-label="<?php esc_attr_e( 'Đóng', 'soul' ); ?>">×</button>
+			<button type="button" class="soul-mkt-popup__scrim" data-soul-mkt-close aria-label="<?php echo esc_attr( soul_t( [ 'vi' => 'Đóng', 'en' => 'Close' ] ) ); ?>"></button>
+			<div class="soul-mkt-popup__dialog" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr( soul_t( [ 'vi' => 'Thông báo', 'en' => 'Announcement' ] ) ); ?>">
+				<button type="button" class="soul-mkt-popup__x" data-soul-mkt-close aria-label="<?php echo esc_attr( soul_t( [ 'vi' => 'Đóng', 'en' => 'Close' ] ) ); ?>">×</button>
 				<?php if ( $s['url'] !== '' ) : ?>
 					<a class="soul-mkt-popup__link" href="<?php echo esc_url( $s['url'] ); ?>">
 						<img class="soul-mkt-popup__img" src="<?php echo esc_url( $s['image_url'] ); ?>" alt="">

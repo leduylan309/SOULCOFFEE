@@ -31,7 +31,7 @@ $page_link = static function (int $n) use ($base): string {
 <main class="s-blog">
 	<section class="s-blog-hero" id="top" data-section="blog-hero" aria-labelledby="bl-h">
 		<nav class="s-blog-crumb" aria-label="<?php esc_attr_e('Breadcrumb', 'soul'); ?>">
-			<a href="<?php echo esc_url($home); ?>"><?php esc_html_e('Trang chủ', 'soul'); ?></a>
+			<a href="<?php echo esc_url($home); ?>"><?php echo esc_html(soul_t(['vi'=>'Trang chủ','en'=>'Home'])); ?></a>
 			<span class="s-blog-crumb__sep" aria-hidden="true">/</span>
 			<?php if ($ctx['has_sub_crumb']) : ?>
 				<a href="<?php echo esc_url($ctx['blog_url']); ?>">Blog</a>
@@ -47,7 +47,7 @@ $page_link = static function (int $n) use ($base): string {
 			<p class="s-blog-hero__intro"><?php echo esc_html($ctx['intro']); ?></p>
 		</div>
 		<div class="s-blog-hero__tools">
-			<div class="s-blog-tabs" role="tablist" aria-label="<?php esc_attr_e('Chuyên mục', 'soul'); ?>">
+			<div class="s-blog-tabs" role="tablist" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Chuyên mục','en'=>'Categories'])); ?>">
 				<?php foreach ($ctx['cats'] as $c) : ?>
 					<a class="s-blog-tab<?php echo $c['active'] ? ' is-on' : ''; ?>" href="<?php echo esc_url($c['url']); ?>" role="tab" aria-selected="<?php echo $c['active'] ? 'true' : 'false'; ?>">
 						<?php echo esc_html($c['label']); ?>
@@ -59,8 +59,8 @@ $page_link = static function (int $n) use ($base): string {
 				<span class="s-blog-search__ico" aria-hidden="true">
 					<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l4 4"></path></svg>
 				</span>
-				<label class="screen-reader-text" for="s-blog-q"><?php esc_html_e('Tìm bài viết', 'soul'); ?></label>
-				<input class="s-blog-search__input" id="s-blog-q" type="search" name="q" value="<?php echo esc_attr($ctx['q']); ?>" placeholder="<?php esc_attr_e('Tìm bài viết', 'soul'); ?>" />
+				<label class="screen-reader-text" for="s-blog-q"><?php echo esc_html(soul_t(['vi'=>'Tìm bài viết','en'=>'Search articles'])); ?></label>
+				<input class="s-blog-search__input" id="s-blog-q" type="search" name="q" value="<?php echo esc_attr($ctx['q']); ?>" placeholder="<?php echo esc_attr(soul_t(['vi'=>'Tìm bài viết','en'=>'Search articles'])); ?>" />
 			</form>
 		</div>
 	</section>
@@ -68,7 +68,7 @@ $page_link = static function (int $n) use ($base): string {
 	<?php if ($ctx['has_featured'] && $ctx['featured']) :
 		$f = $ctx['featured'];
 		?>
-		<section class="s-blog-feat" data-section="blog-featured" aria-label="<?php esc_attr_e('Bài nổi bật', 'soul'); ?>">
+		<section class="s-blog-feat" data-section="blog-featured" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Bài nổi bật','en'=>'Featured'])); ?>">
 			<article class="s-blog-feat__card">
 				<a class="s-blog-feat__media" href="<?php echo esc_url($f['url']); ?>" aria-label="<?php echo esc_attr($f['title']); ?>">
 					<?php if ($f['img'] !== '') : ?>
@@ -77,13 +77,13 @@ $page_link = static function (int $n) use ($base): string {
 				</a>
 				<div class="s-blog-feat__body">
 					<div class="s-blog-feat__meta">
-						<span class="s-blog-feat__meta-cat"><?php esc_html_e('Mới nhất', 'soul'); ?> · <?php echo esc_html($f['cat']); ?></span>
+						<span class="s-blog-feat__meta-cat"><?php echo esc_html(soul_t(['vi'=>'Mới nhất','en'=>'Latest'])); ?> · <?php echo esc_html($f['cat']); ?></span>
 						<span class="s-blog-feat__meta-date"><?php echo esc_html($f['date']); ?></span>
 					</div>
 					<h2 class="s-blog-feat__title"><a href="<?php echo esc_url($f['url']); ?>"><?php echo esc_html($f['title']); ?></a></h2>
 					<p class="s-blog-feat__ex"><?php echo esc_html($f['excerpt']); ?></p>
 					<div class="s-blog-feat__cta">
-						<a class="s-blog-feat__btn" href="<?php echo esc_url($f['url']); ?>"><?php esc_html_e('Đọc bài', 'soul'); ?> ↗</a>
+						<a class="s-blog-feat__btn" href="<?php echo esc_url($f['url']); ?>"><?php echo esc_html(soul_t(['vi'=>'Đọc bài','en'=>'Read'])); ?> ↗</a>
 					</div>
 				</div>
 			</article>
@@ -91,7 +91,7 @@ $page_link = static function (int $n) use ($base): string {
 	<?php endif; ?>
 
 	<?php if ($ctx['is_jobs']) : ?>
-		<section class="s-blog-jobs" data-section="blog-jobs" aria-label="<?php esc_attr_e('Vị trí đang tuyển', 'soul'); ?>">
+		<section class="s-blog-jobs" data-section="blog-jobs" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Vị trí đang tuyển','en'=>'Open roles'])); ?>">
 			<ul class="s-blog-jobs__list">
 				<?php foreach ($ctx['jobs'] as $j) : ?>
 					<li class="s-blog-jobs__item">
@@ -102,14 +102,14 @@ $page_link = static function (int $n) use ($base): string {
 						<div class="s-blog-jobs__where"><?php echo esc_html($j['where']); ?></div>
 						<div class="s-blog-jobs__end">
 							<span class="s-blog-jobs__date"><?php echo esc_html($j['date']); ?></span>
-							<a class="s-blog-jobs__btn" href="<?php echo esc_url($j['url']); ?>"><?php esc_html_e('Xem chi tiết', 'soul'); ?> ↗</a>
+							<a class="s-blog-jobs__btn" href="<?php echo esc_url($j['url']); ?>"><?php echo esc_html(soul_t(['vi'=>'Xem chi tiết','en'=>'View details'])); ?> ↗</a>
 						</div>
 					</li>
 				<?php endforeach; ?>
 			</ul>
 		</section>
 	<?php elseif ($ctx['grid']) : ?>
-		<section class="s-blog-grid" data-section="blog-grid" aria-label="<?php esc_attr_e('Tất cả bài viết', 'soul'); ?>">
+		<section class="s-blog-grid" data-section="blog-grid" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Tất cả bài viết','en'=>'All posts'])); ?>">
 			<div class="s-blog-grid__head">
 				<span><?php echo esc_html($ctx['grid_label']); ?></span>
 				<span><?php echo esc_html($ctx['page_label']); ?></span>
@@ -134,11 +134,11 @@ $page_link = static function (int $n) use ($base): string {
 				<?php endforeach; ?>
 			</ul>
 			<?php if ($ctx['has_pages']) : ?>
-				<nav class="s-blog-pager" aria-label="<?php esc_attr_e('Phân trang', 'soul'); ?>">
+				<nav class="s-blog-pager" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Phân trang','en'=>'Pagination'])); ?>">
 					<?php if ($ctx['page'] <= 1) : ?>
 						<span class="s-blog-pager__disabled" aria-disabled="true">←</span>
 					<?php else : ?>
-						<a href="<?php echo esc_url($page_link($ctx['page'] - 1)); ?>" aria-label="<?php esc_attr_e('Trang trước', 'soul'); ?>">←</a>
+						<a href="<?php echo esc_url($page_link($ctx['page'] - 1)); ?>" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Trang trước','en'=>'Previous page'])); ?>">←</a>
 					<?php endif; ?>
 					<?php for ($i = 1; $i <= $ctx['pages']; $i++) : ?>
 						<a class="s-blog-pager__num<?php echo $i === $ctx['page'] ? ' is-on' : ''; ?>" href="<?php echo esc_url($page_link($i)); ?>"<?php echo $i === $ctx['page'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html((string) $i); ?></a>
@@ -146,7 +146,7 @@ $page_link = static function (int $n) use ($base): string {
 					<?php if ($ctx['page'] >= $ctx['pages']) : ?>
 						<span class="s-blog-pager__disabled" aria-disabled="true">→</span>
 					<?php else : ?>
-						<a href="<?php echo esc_url($page_link($ctx['page'] + 1)); ?>" aria-label="<?php esc_attr_e('Trang sau', 'soul'); ?>">→</a>
+						<a href="<?php echo esc_url($page_link($ctx['page'] + 1)); ?>" aria-label="<?php echo esc_attr(soul_t(['vi'=>'Trang sau','en'=>'Next page'])); ?>">→</a>
 					<?php endif; ?>
 				</nav>
 			<?php endif; ?>
@@ -154,8 +154,8 @@ $page_link = static function (int $n) use ($base): string {
 	<?php elseif ($ctx['is_empty']) : ?>
 		<section class="s-blog-empty" data-section="blog-empty">
 			<div class="s-blog-empty__box">
-				<p><?php esc_html_e('Không tìm thấy bài viết phù hợp.', 'soul'); ?></p>
-				<a class="s-blog-empty__btn" href="<?php echo esc_url(remove_query_arg('q')); ?>"><?php esc_html_e('Xóa tìm kiếm', 'soul'); ?></a>
+				<p><?php echo esc_html(soul_t(['vi'=>'Không tìm thấy bài viết phù hợp.','en'=>'No matching posts.'])); ?></p>
+				<a class="s-blog-empty__btn" href="<?php echo esc_url(remove_query_arg('q')); ?>"><?php echo esc_html(soul_t(['vi'=>'Xóa tìm kiếm','en'=>'Clear search'])); ?></a>
 			</div>
 		</section>
 	<?php endif; ?>

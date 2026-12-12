@@ -33,12 +33,21 @@ body [class*="s-space-"] p {
 .s-space-crumb {
   margin: 0;
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--soul-ink, #27292d);
+}
+.s-space-crumb a,
+.s-space-crumb > span,
+.s-space-crumb__sep {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
 }
 .s-space-crumb a {
   color: var(--soul-stone-500, #7c7365);
