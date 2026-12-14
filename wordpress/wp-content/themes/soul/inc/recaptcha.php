@@ -15,21 +15,33 @@ function soul_recaptcha_settings(): array {
 		$raw = [];
 	}
 	$protect_in = is_array($raw['protect'] ?? null) ? $raw['protect'] : [];
-	$defaults   = [
-		'newsletter'   => true,
-		'contact'      => true,
-		'checkout'     => true,
-		'auth'         => true,
-		'order_lookup' => true,
+	// Legacy single "auth" flag → expand to per-method keys once.
+	$legacy_auth = array_key_exists('auth', $protect_in) ? ! empty($protect_in['auth']) : null;
+	$defaults    = [
+		'newsletter'     => true,
+		'contact'        => true,
+		'checkout'       => true,
+		'order_lookup'   => true,
+		'auth_login'     => true,
+		'auth_register'  => true,
+		'auth_recover'   => true,
+		'auth_reset'     => true,
+		'auth_password'  => true,
 	];
 	$protect = [];
 	foreach ($defaults as $k => $def) {
 		if (array_key_exists($k, $protect_in)) {
 			$protect[ $k ] = ! empty($protect_in[ $k ]);
+		} elseif ($legacy_auth !== null && str_starts_with($k, 'auth_')) {
+			$protect[ $k ] = $legacy_auth;
 		} else {
 			$protect[ $k ] = $def;
 		}
 	}
+	// Backward-compat mirror for older front config consumers.
+	$protect['auth'] = ! empty($protect['auth_login'])
+		|| ! empty($protect['auth_register'])
+		|| ! empty($protect['auth_recover']);
 	$score = isset($raw['score']) ? (float) $raw['score'] : 0.5;
 	if ($score < 0.0) {
 		$score = 0.0;
@@ -59,13 +71,15 @@ function soul_recaptcha_is_active(): bool {
  */
 function soul_recaptcha_route_map(string $route): ?array {
 	$map = [
-		'/soul/v1/newsletter'     => ['action' => 'newsletter', 'group' => 'newsletter'],
-		'/soul/v1/contact'        => ['action' => 'contact', 'group' => 'contact'],
-		'/soul/v1/checkout'       => ['action' => 'checkout', 'group' => 'checkout'],
-		'/soul/v1/order-lookup'   => ['action' => 'order_lookup', 'group' => 'order_lookup'],
-		'/soul/v1/auth/login'     => ['action' => 'login', 'group' => 'auth'],
-		'/soul/v1/auth/register'  => ['action' => 'register', 'group' => 'auth'],
-		'/soul/v1/auth/recover'   => ['action' => 'recover', 'group' => 'auth'],
+		'/soul/v1/newsletter'        => ['action' => 'newsletter', 'group' => 'newsletter'],
+		'/soul/v1/contact'           => ['action' => 'contact', 'group' => 'contact'],
+		'/soul/v1/checkout'          => ['action' => 'checkout', 'group' => 'checkout'],
+		'/soul/v1/order-lookup'      => ['action' => 'order_lookup', 'group' => 'order_lookup'],
+		'/soul/v1/auth/login'        => ['action' => 'login', 'group' => 'auth_login'],
+		'/soul/v1/auth/register'     => ['action' => 'register', 'group' => 'auth_register'],
+		'/soul/v1/auth/recover'      => ['action' => 'recover', 'group' => 'auth_recover'],
+		'/soul/v1/auth/reset'        => ['action' => 'reset', 'group' => 'auth_reset'],
+		'/soul/v1/account/password'  => ['action' => 'password_change', 'group' => 'auth_password'],
 	];
 	return $map[ $route ] ?? null;
 }
@@ -216,13 +230,20 @@ function soul_recaptcha_sanitize_settings($input): array {
 		'secret_key' => sanitize_text_field((string) ($input['secret_key'] ?? '')),
 		'score'      => isset($input['score']) ? (float) $input['score'] : 0.5,
 		'protect'    => [
-			'newsletter'   => ! empty($input['protect']['newsletter']),
-			'contact'      => ! empty($input['protect']['contact']),
-			'checkout'     => ! empty($input['protect']['checkout']),
-			'auth'         => ! empty($input['protect']['auth']),
-			'order_lookup' => ! empty($input['protect']['order_lookup']),
+			'newsletter'    => ! empty($input['protect']['newsletter']),
+			'contact'       => ! empty($input['protect']['contact']),
+			'checkout'      => ! empty($input['protect']['checkout']),
+			'order_lookup'  => ! empty($input['protect']['order_lookup']),
+			'auth_login'    => ! empty($input['protect']['auth_login']),
+			'auth_register' => ! empty($input['protect']['auth_register']),
+			'auth_recover'  => ! empty($input['protect']['auth_recover']),
+			'auth_reset'    => ! empty($input['protect']['auth_reset']),
+			'auth_password' => ! empty($input['protect']['auth_password']),
 		],
 	];
+	$out['protect']['auth'] = ! empty($out['protect']['auth_login'])
+		|| ! empty($out['protect']['auth_register'])
+		|| ! empty($out['protect']['auth_recover']);
 	// Keep previous secret if field left blank (password-style UX).
 	if ($out['secret_key'] === '' && $prev['secret_key'] !== '') {
 		$out['secret_key'] = $prev['secret_key'];
@@ -304,8 +325,14 @@ function soul_recaptcha_render_settings_page(): void {
 							<label><input type="checkbox" name="soul_recaptcha[protect][newsletter]" value="1" <?php checked($s['protect']['newsletter']); ?>> <?php esc_html_e('Newsletter', 'soul'); ?></label><br>
 							<label><input type="checkbox" name="soul_recaptcha[protect][contact]" value="1" <?php checked($s['protect']['contact']); ?>> <?php esc_html_e('Liên hệ / lead form', 'soul'); ?></label><br>
 							<label><input type="checkbox" name="soul_recaptcha[protect][checkout]" value="1" <?php checked($s['protect']['checkout']); ?>> <?php esc_html_e('Checkout / đặt hàng', 'soul'); ?></label><br>
-							<label><input type="checkbox" name="soul_recaptcha[protect][auth]" value="1" <?php checked($s['protect']['auth']); ?>> <?php esc_html_e('Đăng nhập / Đăng ký / Quên mật khẩu', 'soul'); ?></label><br>
 							<label><input type="checkbox" name="soul_recaptcha[protect][order_lookup]" value="1" <?php checked($s['protect']['order_lookup']); ?>> <?php esc_html_e('Tra cứu đơn', 'soul'); ?></label>
+							<p style="margin:12px 0 6px;"><strong><?php esc_html_e('Tài khoản khách (CRM — không dùng wp_users)', 'soul'); ?></strong></p>
+							<label><input type="checkbox" name="soul_recaptcha[protect][auth_login]" value="1" <?php checked(! empty($s['protect']['auth_login'])); ?>> <?php esc_html_e('Đăng nhập', 'soul'); ?></label><br>
+							<label><input type="checkbox" name="soul_recaptcha[protect][auth_register]" value="1" <?php checked(! empty($s['protect']['auth_register'])); ?>> <?php esc_html_e('Đăng ký', 'soul'); ?></label><br>
+							<label><input type="checkbox" name="soul_recaptcha[protect][auth_recover]" value="1" <?php checked(! empty($s['protect']['auth_recover'])); ?>> <?php esc_html_e('Quên mật khẩu (gửi link)', 'soul'); ?></label><br>
+							<label><input type="checkbox" name="soul_recaptcha[protect][auth_reset]" value="1" <?php checked(! empty($s['protect']['auth_reset'])); ?>> <?php esc_html_e('Đặt lại mật khẩu (token)', 'soul'); ?></label><br>
+							<label><input type="checkbox" name="soul_recaptcha[protect][auth_password]" value="1" <?php checked(! empty($s['protect']['auth_password'])); ?>> <?php esc_html_e('Đổi mật khẩu (đã đăng nhập)', 'soul'); ?></label>
+							<p class="description"><?php esc_html_e('Nên bật toàn bộ nhóm tài khoản khi production.', 'soul'); ?></p>
 						</fieldset>
 					</td>
 				</tr>

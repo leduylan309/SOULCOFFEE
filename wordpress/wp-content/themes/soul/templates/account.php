@@ -11,8 +11,9 @@ $shop     = get_post_type_archive_link('soul_product') ?: home_url('/products/')
 $help     = home_url('/help/');
 $panel_img = SOUL_URI . '/assets/images/03-why-soul-album/SFR5.jpg';
 $logo_y   = soul_logo_uri('soul-logo-full-yellow.svg');
-$logged   = is_user_logged_in();
-$user     = $logged ? wp_get_current_user() : null;
+$crm_prof = function_exists( 'soul_crm_current_profile' ) ? soul_crm_current_profile() : null;
+$logged   = is_array( $crm_prof );
+$user     = null; // CRM session — front fills via /auth/me; SSR only toggles views.
 
 $provinces = [
 	'TP. Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Đắk Lắk', 'Hải Phòng', 'Cần Thơ', 'Huế',
@@ -128,6 +129,23 @@ $provinces = [
 					<button type="submit" class="s-acc-btn s-acc-btn--primary"><?php echo esc_html(soul_t(['vi'=>'Gửi đường dẫn','en'=>'Send link'])); ?></button>
 				</form>
 
+				<!-- Reset (from email link ?reset=TOKEN) -->
+				<form class="s-acc-form" data-acc-form="reset" novalidate hidden>
+					<input type="hidden" name="token" value="">
+					<div class="s-acc-field">
+						<label for="ac-reset-pw"><?php echo esc_html(soul_t(['vi'=>'Mật khẩu mới','en'=>'New password'])); ?></label>
+						<input id="ac-reset-pw" name="password" type="password" autocomplete="new-password" required minlength="10">
+						<span class="s-acc-field__err" data-err-for="password" hidden></span>
+					</div>
+					<div class="s-acc-field">
+						<label for="ac-reset-pw2"><?php echo esc_html(soul_t(['vi'=>'Nhập lại mật khẩu','en'=>'Confirm password'])); ?></label>
+						<input id="ac-reset-pw2" name="password2" type="password" autocomplete="new-password" required minlength="10">
+						<span class="s-acc-field__err" data-err-for="password2" hidden></span>
+					</div>
+					<div class="s-acc-form__alert" data-acc-form-err hidden role="alert"></div>
+					<button type="submit" class="s-acc-btn s-acc-btn--primary"><?php echo esc_html(soul_t(['vi'=>'Đặt lại mật khẩu','en'=>'Reset password'])); ?></button>
+				</form>
+
 				<p class="s-acc-auth__alt">
 					<span data-acc-alt-text><?php echo esc_html(soul_t(['vi'=>'Chưa có tài khoản?','en'=>'No account yet?'])); ?></span>
 					<a href="#register" data-acc-alt-link><?php echo esc_html(soul_t(['vi'=>'Đăng ký','en'=>'Register'])); ?></a>
@@ -150,16 +168,17 @@ $provinces = [
 				<div>
 					<div class="s-acc-hero__eye"><span aria-hidden="true"></span><span><?php echo esc_html(soul_t(['vi'=>'Tài khoản','en'=>'Account'])); ?></span></div>
 					<h1 class="s-acc-hero__title" data-acc-dash-title><?php
-						if ($user) {
-							$parts = preg_split('/\s+/', trim($user->display_name)) ?: [];
-							$first = $parts ? end($parts) : $user->user_email;
-							echo esc_html(sprintf(/* translators: %s: first name */ soul_t(['vi'=>'Xin chào, %s','en'=>'Hello, %s']), $first));
+						if ( $crm_prof ) {
+							$nm = trim( (string) ( $crm_prof['name'] ?? '' ) );
+							$parts = $nm !== '' ? ( preg_split( '/\s+/', $nm ) ?: [] ) : [];
+							$first = $parts ? end( $parts ) : (string) ( $crm_prof['email'] ?? '' );
+							echo esc_html( sprintf( /* translators: %s: first name */ soul_t( [ 'vi' => 'Xin chào, %s', 'en' => 'Hello, %s' ] ), $first ) );
 						} else {
 							esc_html_e('Tài khoản', 'soul');
 						}
 					?></h1>
 				</div>
-				<span class="s-acc-hero__email" data-acc-email><?php echo $user ? esc_html($user->user_email) : ''; ?></span>
+				<span class="s-acc-hero__email" data-acc-email><?php echo $crm_prof ? esc_html( (string) ( $crm_prof['email'] ?? '' ) ) : ''; ?></span>
 			</div>
 		</section>
 

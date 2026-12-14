@@ -1,28 +1,12 @@
 <?php
 /**
- * REST: account auth + dashboard (login / register / recover / profile / addresses / orders).
+ * REST: customer account auth + dashboard (CRM profiles — no wp_users).
  * SoT: html/Account.dc.html
  *
  * @package Soul
  */
 
 declare(strict_types=1);
-
-/** @return array{id:int,email:string,name:string,phone:string,marketing:bool,addresses:array<int,array<string,mixed>>} */
-function soul_account_user_payload(\WP_User $user): array {
-	$addresses = get_user_meta($user->ID, 'soul_addresses', true);
-	if (! is_array($addresses)) {
-		$addresses = [];
-	}
-	return [
-		'id'         => $user->ID,
-		'email'      => $user->user_email,
-		'name'       => $user->display_name ?: $user->user_login,
-		'phone'      => (string) get_user_meta($user->ID, 'soul_phone', true),
-		'marketing'  => (bool) get_user_meta($user->ID, 'soul_marketing', true),
-		'addresses'  => array_values($addresses),
-	];
-}
 
 /** Map WP soul_status → SoT numeric status. */
 function soul_account_status_code(string $status): int {
@@ -150,7 +134,7 @@ function soul_account_orders_for_email(string $email): array {
  * @param array<string,mixed> $data
  * @return array{ok:bool,address:array<string,mixed>}|WP_Error
  */
-function soul_account_save_address(int $user_id, array $data, ?string $edit_id): array|\WP_Error {
+function soul_account_save_address_for_profile(int $profile_id, array $data, ?string $edit_id): array|\WP_Error {
 	$name     = sanitize_text_field((string) ($data['name'] ?? ''));
 	$phone    = sanitize_text_field((string) ($data['phone'] ?? ''));
 	$address  = sanitize_text_field((string) ($data['address'] ?? ''));
@@ -167,7 +151,8 @@ function soul_account_save_address(int $user_id, array $data, ?string $edit_id):
 		return new \WP_Error('soul_bad_phone', __('Phone must be 10 digits starting with 0.', 'soul'), ['status' => 400]);
 	}
 
-	$list = get_user_meta($user_id, 'soul_addresses', true);
+	$raw  = (string) get_post_meta($profile_id, 'soul_addresses', true);
+	$list = json_decode($raw, true);
 	if (! is_array($list)) {
 		$list = [];
 	}
@@ -206,8 +191,18 @@ function soul_account_save_address(int $user_id, array $data, ?string $edit_id):
 			$list[0]['def'] = true;
 		}
 	}
-	update_user_meta($user_id, 'soul_addresses', array_values($list));
+	update_post_meta($profile_id, 'soul_addresses', wp_json_encode(array_values($list), JSON_UNESCAPED_UNICODE));
 	return ['ok' => true, 'address' => $rec];
+}
+
+/** @deprecated Keep alias for any callers still using user_id signature. */
+function soul_account_save_address(int $user_id, array $data, ?string $edit_id): array|\WP_Error {
+	unset($user_id);
+	$prof = function_exists('soul_crm_current_profile') ? soul_crm_current_profile() : null;
+	if (! $prof) {
+		return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+	}
+	return soul_account_save_address_for_profile((int) $prof['id'], $data, $edit_id);
 }
 
 /**
@@ -229,36 +224,41 @@ add_filter('rest_authentication_errors', static function ($result) {
 		'/soul/v1/auth/login',
 		'/soul/v1/auth/register',
 		'/soul/v1/auth/recover',
+		'/soul/v1/auth/reset',
 		'/soul/v1/auth/logout',
 		'/soul/v1/auth/me',
 	];
 	foreach ($public as $path) {
 		if (str_contains($route, $path)) {
-			return true; // allow request; handlers re-check auth as needed
+			return true;
 		}
 	}
 	return $result;
-}, 101); // After rest_cookie_check_errors (100).
+}, 101);
 
 add_action('rest_api_init', static function (): void {
 	$public = '__return_true';
-	$auth   = static function (): bool {
-		return is_user_logged_in();
+	$auth   = static function (): bool|\WP_Error {
+		$prof = soul_crm_current_profile();
+		if (! $prof) {
+			return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+		}
+		return true;
 	};
 
 	register_rest_route('soul/v1', '/auth/me', [
 		'methods'             => 'GET',
 		'permission_callback' => $public,
 		'callback'            => static function () {
-			if (! is_user_logged_in()) {
+			$prof = soul_crm_current_profile();
+			if (! $prof) {
 				return ['ok' => true, 'loggedIn' => false, 'user' => null, 'orders' => []];
 			}
-			$user = wp_get_current_user();
 			return [
 				'ok'       => true,
 				'loggedIn' => true,
-				'user'     => soul_account_user_payload($user),
-				'orders'   => soul_account_orders_for_email($user->user_email),
+				'user'     => soul_crm_account_payload($prof),
+				'orders'   => soul_account_orders_for_email((string) $prof['email']),
 			];
 		},
 	]);
@@ -274,28 +274,23 @@ add_action('rest_api_init', static function (): void {
 			if (! is_email($email) || $pw === '') {
 				return new \WP_Error('soul_login_invalid', __('Incorrect email or password.', 'soul'), ['status' => 400]);
 			}
-			$user = get_user_by('email', $email);
-			if (! $user) {
+			$pid = soul_crm_get_profile_id_by_email($email);
+			if ($pid <= 0) {
+				usleep(120000);
 				return new \WP_Error('soul_login_invalid', __('Incorrect email or password.', 'soul'), ['status' => 401]);
 			}
-			$signon = wp_signon(
-				[
-					'user_login'    => $user->user_login,
-					'user_password' => $pw,
-					'remember'      => true,
-				],
-				is_ssl()
-			);
-			if (is_wp_error($signon)) {
-				return new \WP_Error('soul_login_invalid', __('Incorrect email or password.', 'soul'), ['status' => 401]);
+			$check = soul_crm_account_verify($pid, $pw);
+			if (is_wp_error($check)) {
+				return $check;
 			}
-			wp_set_current_user($signon->ID);
+			soul_crm_session_issue($pid);
+			$prof = soul_crm_get_profile($pid);
 			return [
 				'ok'       => true,
 				'loggedIn' => true,
 				'nonce'    => wp_create_nonce('wp_rest'),
-				'user'     => soul_account_user_payload($signon),
-				'orders'   => soul_account_orders_for_email($signon->user_email),
+				'user'     => soul_crm_account_payload($prof ?: ['id' => $pid, 'email' => $email]),
+				'orders'   => soul_account_orders_for_email($email),
 			];
 		},
 	]);
@@ -312,7 +307,7 @@ add_action('rest_api_init', static function (): void {
 			$pw    = (string) ($data['password'] ?? '');
 			$mkt   = ! empty($data['marketing']);
 
-			if ($name === '' || ! is_email($email) || strlen($pw) < 8) {
+			if ($name === '' || ! is_email($email) || ! soul_crm_password_ok($pw)) {
 				return new \WP_Error('soul_register_invalid', __('Please check your details.', 'soul'), ['status' => 400]);
 			}
 			$digits = preg_replace('/[\s.\-]/', '', $phone) ?? '';
@@ -320,52 +315,36 @@ add_action('rest_api_init', static function (): void {
 			if (! preg_match('/^0\d{9}$/', $digits)) {
 				return new \WP_Error('soul_bad_phone', __('Phone must be 10 digits starting with 0.', 'soul'), ['status' => 400]);
 			}
-			if (email_exists($email) || username_exists($email)) {
+
+			$existing = soul_crm_get_profile_by_email($email);
+			if ($existing && ! empty($existing['has_account'])) {
 				return new \WP_Error('soul_email_taken', __('This email is already registered. Please sign in.', 'soul'), ['status' => 409]);
 			}
 
-			$user_id = wp_create_user($email, $pw, $email);
-			if (is_wp_error($user_id)) {
-				return $user_id;
+			$pid = $existing ? (int) $existing['id'] : soul_crm_ensure_profile($email, $name);
+			if ($pid <= 0) {
+				return new \WP_Error('soul_register_fail', __('Could not create account.', 'soul'), ['status' => 500]);
 			}
-			wp_update_user([
-				'ID'           => $user_id,
-				'display_name' => $name,
-				'first_name'   => $name,
-				'role'         => 'subscriber',
-			]);
-			update_user_meta($user_id, 'soul_phone', $digits);
-			update_user_meta($user_id, 'soul_marketing', $mkt ? 1 : 0);
-			update_user_meta($user_id, 'soul_addresses', []);
-
-			$signon = wp_signon(
+			soul_crm_save_profile_contact(
+				$pid,
 				[
-					'user_login'    => $email,
-					'user_password' => $pw,
-					'remember'      => true,
-				],
-				is_ssl()
+					'name'  => $name,
+					'phone' => $digits,
+				]
 			);
-			if (is_wp_error($signon)) {
-				$user = get_user_by('id', $user_id);
-				if ($user) {
-					wp_set_current_user($user_id);
-					wp_set_auth_cookie($user_id, true, is_ssl());
-					$signon = $user;
-				} else {
-					return $signon;
-				}
-			} else {
-				wp_set_current_user($signon->ID);
+			update_post_meta($pid, 'soul_marketing', $mkt ? '1' : '0');
+			$set = soul_crm_account_set_password($pid, $pw, true);
+			if (is_wp_error($set)) {
+				return $set;
 			}
-
-			$u = $signon instanceof \WP_User ? $signon : wp_get_current_user();
+			soul_crm_session_issue($pid);
+			$prof = soul_crm_get_profile($pid);
 			return [
 				'ok'       => true,
 				'loggedIn' => true,
 				'nonce'    => wp_create_nonce('wp_rest'),
-				'user'     => soul_account_user_payload($u),
-				'orders'   => [],
+				'user'     => soul_crm_account_payload($prof ?: ['id' => $pid, 'email' => $email, 'name' => $name, 'phone' => $digits]),
+				'orders'   => soul_account_orders_for_email($email),
 			];
 		},
 	]);
@@ -377,11 +356,13 @@ add_action('rest_api_init', static function (): void {
 			$data  = $request->get_json_params();
 			$data  = is_array($data) ? $data : [];
 			$email = strtolower(sanitize_email((string) ($data['email'] ?? '')));
-			// Always OK (no email enumeration); send if exists.
 			if (is_email($email)) {
-				$u = get_user_by('email', $email);
-				if ($u) {
-					retrieve_password($u->user_login);
+				$pid = soul_crm_get_profile_id_by_email($email);
+				if ($pid > 0 && soul_crm_account_has_login($pid) && soul_crm_account_is_enabled($pid)) {
+					$token = soul_crm_account_create_reset($pid);
+					if ($token !== '') {
+						soul_crm_send_reset_email($email, $token);
+					}
 				}
 			}
 			return [
@@ -395,11 +376,43 @@ add_action('rest_api_init', static function (): void {
 		},
 	]);
 
+	register_rest_route('soul/v1', '/auth/reset', [
+		'methods'             => 'POST',
+		'permission_callback' => $public,
+		'callback'            => static function (\WP_REST_Request $request) {
+			$data = $request->get_json_params();
+			$data = is_array($data) ? $data : [];
+			$token = preg_replace('/[^a-f0-9]/i', '', (string) ($data['token'] ?? '')) ?? '';
+			$pw    = (string) ($data['password'] ?? '');
+			$res   = soul_crm_account_consume_reset($token, $pw);
+			if (is_wp_error($res)) {
+				return $res;
+			}
+			$pid  = (int) $res;
+			$prof = soul_crm_get_profile($pid);
+			$email = $prof ? (string) $prof['email'] : '';
+			if ($pid > 0 && soul_crm_account_is_enabled($pid)) {
+				soul_crm_session_issue($pid);
+				return [
+					'ok'       => true,
+					'loggedIn' => true,
+					'user'     => soul_crm_account_payload($prof ?: ['id' => $pid, 'email' => $email]),
+					'orders'   => $email !== '' ? soul_account_orders_for_email($email) : [],
+				];
+			}
+			return ['ok' => true, 'loggedIn' => false];
+		},
+	]);
+
 	register_rest_route('soul/v1', '/auth/logout', [
 		'methods'             => 'POST',
 		'permission_callback' => $public,
 		'callback'            => static function () {
-			wp_logout();
+			$prof = soul_crm_current_profile();
+			if ($prof) {
+				soul_crm_bump_session_version((int) $prof['id']);
+			}
+			soul_crm_session_clear();
 			return ['ok' => true, 'loggedIn' => false];
 		},
 	]);
@@ -408,9 +421,12 @@ add_action('rest_api_init', static function (): void {
 		'methods'             => 'POST',
 		'permission_callback' => $auth,
 		'callback'            => static function (\WP_REST_Request $request) {
+			$prof = soul_crm_current_profile();
+			if (! $prof) {
+				return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+			}
 			$data  = $request->get_json_params();
 			$data  = is_array($data) ? $data : [];
-			$user  = wp_get_current_user();
 			$name  = sanitize_text_field((string) ($data['name'] ?? ''));
 			$phone = sanitize_text_field((string) ($data['phone'] ?? ''));
 			$mkt   = ! empty($data['marketing']);
@@ -422,17 +438,11 @@ add_action('rest_api_init', static function (): void {
 			if (! preg_match('/^0\d{9}$/', $digits)) {
 				return new \WP_Error('soul_bad_phone', __('Phone must be 10 digits starting with 0.', 'soul'), ['status' => 400]);
 			}
-			wp_update_user([
-				'ID'           => $user->ID,
-				'display_name' => $name,
-				'first_name'   => $name,
-				'nickname'     => $name,
-			]);
-			update_user_meta($user->ID, 'soul_phone', $digits);
-			update_user_meta($user->ID, 'soul_marketing', $mkt ? 1 : 0);
-			clean_user_cache($user->ID);
-			$fresh = get_userdata($user->ID);
-			return ['ok' => true, 'user' => soul_account_user_payload($fresh instanceof \WP_User ? $fresh : $user)];
+			$pid = (int) $prof['id'];
+			soul_crm_save_profile_contact($pid, ['name' => $name, 'phone' => $digits]);
+			update_post_meta($pid, 'soul_marketing', $mkt ? '1' : '0');
+			$fresh = soul_crm_get_profile($pid);
+			return ['ok' => true, 'user' => soul_crm_account_payload($fresh ?: $prof)];
 		},
 	]);
 
@@ -440,21 +450,24 @@ add_action('rest_api_init', static function (): void {
 		'methods'             => 'POST',
 		'permission_callback' => $auth,
 		'callback'            => static function (\WP_REST_Request $request) {
+			$prof = soul_crm_current_profile();
+			if (! $prof) {
+				return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+			}
 			$data = $request->get_json_params();
 			$data = is_array($data) ? $data : [];
-			$user = wp_get_current_user();
 			$cur  = (string) ($data['current'] ?? '');
 			$npw  = (string) ($data['password'] ?? '');
-			if (! wp_check_password($cur, $user->user_pass, $user->ID)) {
+			$pid  = (int) $prof['id'];
+			$hash = (string) get_post_meta($pid, 'soul_password_hash', true);
+			if ($hash === '' || ! wp_check_password($cur, $hash)) {
 				return new \WP_Error('soul_bad_cur', __('Current password is incorrect.', 'soul'), ['status' => 400]);
 			}
-			if (strlen($npw) < 8) {
-				return new \WP_Error('soul_short_pw', __('Use at least 8 characters.', 'soul'), ['status' => 400]);
+			$set = soul_crm_account_set_password($pid, $npw, true);
+			if (is_wp_error($set)) {
+				return $set;
 			}
-			wp_set_password($npw, $user->ID);
-			// Keep session alive.
-			wp_set_auth_cookie($user->ID, true, is_ssl());
-			wp_set_current_user($user->ID);
+			soul_crm_session_issue($pid);
 			return ['ok' => true];
 		},
 	]);
@@ -464,8 +477,11 @@ add_action('rest_api_init', static function (): void {
 			'methods'             => 'GET',
 			'permission_callback' => $auth,
 			'callback'            => static function () {
-				$user = wp_get_current_user();
-				$payload = soul_account_user_payload($user);
+				$prof = soul_crm_current_profile();
+				if (! $prof) {
+					return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+				}
+				$payload = soul_crm_account_payload($prof);
 				return ['ok' => true, 'addresses' => $payload['addresses']];
 			},
 		],
@@ -473,18 +489,22 @@ add_action('rest_api_init', static function (): void {
 			'methods'             => 'POST',
 			'permission_callback' => $auth,
 			'callback'            => static function (\WP_REST_Request $request) {
+				$prof = soul_crm_current_profile();
+				if (! $prof) {
+					return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+				}
 				$data = $request->get_json_params();
 				$data = is_array($data) ? $data : [];
-				$user = wp_get_current_user();
 				$edit = isset($data['id']) ? sanitize_text_field((string) $data['id']) : null;
-				$res  = soul_account_save_address($user->ID, $data, $edit ?: null);
+				$res  = soul_account_save_address_for_profile((int) $prof['id'], $data, $edit ?: null);
 				if (is_wp_error($res)) {
 					return $res;
 				}
+				$fresh = soul_crm_get_profile((int) $prof['id']);
 				return [
 					'ok'        => true,
 					'address'   => $res['address'],
-					'addresses' => soul_account_user_payload(wp_get_current_user())['addresses'],
+					'addresses' => soul_crm_account_payload($fresh ?: $prof)['addresses'],
 				];
 			},
 		],
@@ -495,9 +515,13 @@ add_action('rest_api_init', static function (): void {
 			'methods'             => 'DELETE',
 			'permission_callback' => $auth,
 			'callback'            => static function (\WP_REST_Request $request) {
-				$user = wp_get_current_user();
+				$prof = soul_crm_current_profile();
+				if (! $prof) {
+					return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+				}
 				$id   = sanitize_text_field((string) $request['id']);
-				$list = get_user_meta($user->ID, 'soul_addresses', true);
+				$raw  = (string) get_post_meta((int) $prof['id'], 'soul_addresses', true);
+				$list = json_decode($raw, true);
 				if (! is_array($list)) {
 					$list = [];
 				}
@@ -516,7 +540,7 @@ add_action('rest_api_init', static function (): void {
 				if ($was_def && isset($next[0]) && is_array($next[0])) {
 					$next[0]['def'] = true;
 				}
-				update_user_meta($user->ID, 'soul_addresses', array_values($next));
+				update_post_meta((int) $prof['id'], 'soul_addresses', wp_json_encode(array_values($next), JSON_UNESCAPED_UNICODE));
 				return ['ok' => true, 'addresses' => array_values($next)];
 			},
 		],
@@ -524,15 +548,18 @@ add_action('rest_api_init', static function (): void {
 			'methods'             => 'POST',
 			'permission_callback' => $auth,
 			'callback'            => static function (\WP_REST_Request $request) {
-				// Set default.
-				$user = wp_get_current_user();
+				$prof = soul_crm_current_profile();
+				if (! $prof) {
+					return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+				}
 				$id   = sanitize_text_field((string) $request['id']);
 				$data = $request->get_json_params();
 				$data = is_array($data) ? $data : [];
 				if (empty($data['makeDefault'])) {
 					return new \WP_Error('soul_noop', __('Nothing to do.', 'soul'), ['status' => 400]);
 				}
-				$list = get_user_meta($user->ID, 'soul_addresses', true);
+				$raw  = (string) get_post_meta((int) $prof['id'], 'soul_addresses', true);
+				$list = json_decode($raw, true);
 				if (! is_array($list)) {
 					$list = [];
 				}
@@ -541,7 +568,7 @@ add_action('rest_api_init', static function (): void {
 					if (! is_array($row)) {
 						continue;
 					}
-					$match           = ((string) ($row['id'] ?? '') === $id);
+					$match             = ((string) ($row['id'] ?? '') === $id);
 					$list[ $i ]['def'] = $match;
 					if ($match) {
 						$ok = true;
@@ -550,7 +577,7 @@ add_action('rest_api_init', static function (): void {
 				if (! $ok) {
 					return new \WP_Error('soul_not_found', __('Address not found.', 'soul'), ['status' => 404]);
 				}
-				update_user_meta($user->ID, 'soul_addresses', array_values($list));
+				update_post_meta((int) $prof['id'], 'soul_addresses', wp_json_encode(array_values($list), JSON_UNESCAPED_UNICODE));
 				return ['ok' => true, 'addresses' => array_values($list)];
 			},
 		],
@@ -560,9 +587,12 @@ add_action('rest_api_init', static function (): void {
 		'methods'             => 'POST',
 		'permission_callback' => $auth,
 		'callback'            => static function (\WP_REST_Request $request) {
-			$user  = wp_get_current_user();
-			$code  = sanitize_text_field((string) $request['code']);
-			$orders = soul_account_orders_for_email($user->user_email);
+			$prof = soul_crm_current_profile();
+			if (! $prof) {
+				return new \WP_Error('soul_auth', __('Please sign in.', 'soul'), ['status' => 401]);
+			}
+			$code   = sanitize_text_field((string) $request['code']);
+			$orders = soul_account_orders_for_email((string) $prof['email']);
 			$found  = null;
 			foreach ($orders as $o) {
 				if (($o['id'] ?? '') === $code) {

@@ -22,6 +22,16 @@
 
 .soul-order-cust { line-height: 1.45; }
 .soul-order-cust a { text-decoration: none; }
+.soul-order-cust__crm { color: #2271b1; }
+.soul-order-cust__crm:hover { color: #135e96; text-decoration: underline; }
+.soul-order-cust .soul-badge--acct {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 3px;
+  line-height: 1.6;
+}
 
 /* Force KPI/chart onto its own row below bulk + filters */
 body.post-type-soul_order.edit-php .tablenav.top .alignleft.actions {
@@ -247,7 +257,69 @@ body.post-type-soul_order.edit-php .tablenav.top {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
   margin-bottom: 20px;
-  max-width: 960px;
+  max-width: none;
+  width: 100%;
+  align-items: start;
+}
+.soul-badge--acct {
+  background: #1d2327;
+  color: #fff;
+  font-size: 11px;
+}
+.soul-badge--tag-manual {
+  background: #2271b1;
+  color: #fff;
+}
+.soul-crm-detail-grid--forms {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.soul-crm-detail-grid--forms .soul-order-card {
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.soul-crm-form p {
+  margin: 0.5em 0;
+}
+.soul-crm-form label {
+  display: block;
+  max-width: 100%;
+}
+.soul-crm-form input.regular-text,
+.soul-crm-form input.large-text,
+.soul-crm-form input[type="text"],
+.soul-crm-form input[type="email"],
+.soul-crm-form input[type="password"],
+.soul-crm-form textarea.large-text,
+.soul-crm-form textarea {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+.soul-crm-manual-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.soul-crm-manual-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: #f0f0f1;
+  border-radius: 3px;
+}
+.soul-crm-notes {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.soul-crm-notes li {
+  padding: 8px 0;
+  border-bottom: 1px solid #dcdcde;
 }
 .soul-crm-tags-cell .soul-badge {
   margin: 2px 4px 2px 0;
@@ -383,36 +455,108 @@ body.post-type-soul_order.edit-php .tablenav.top {
   }
 }
 
+/* WP Dashboard — ops ~2/3, revenue ~1/3; hide empty drag columns */
+@media screen and (min-width: 850px) {
+  body.index-php #dashboard-widgets .postbox-container {
+    float: left;
+    margin: 0;
+    padding: 0 8px 0 0;
+    box-sizing: border-box;
+  }
+  body.index-php #postbox-container-1 {
+    width: 66% !important;
+  }
+  body.index-php #postbox-container-2 {
+    width: 34% !important;
+    padding-right: 0;
+  }
+  body.index-php #postbox-container-3,
+  body.index-php #postbox-container-4 {
+    display: none !important;
+  }
+}
+body.index-php #dashboard-widgets .meta-box-sortables.empty-container {
+  min-height: 0;
+  border: 0;
+  height: 0;
+  overflow: hidden;
+  outline: none;
+}
+body.index-php #dashboard-widgets .meta-box-sortables.empty-container::after {
+  display: none;
+}
+
 /* WP Dashboard widgets */
-.soul-dash-ops {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.soul-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
 }
-.soul-dash-ops li {
-  margin: 0;
-  border-bottom: 1px solid #f0f0f1;
-}
-.soul-dash-ops li:last-child {
-  border-bottom: 0;
-}
-.soul-dash-ops a {
+.soul-dash-kpi {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+  background: #fff;
   text-decoration: none;
   color: #1d2327;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
-.soul-dash-ops a:hover {
-  color: #8e4b33;
+.soul-dash-kpi:hover {
+  border-color: #8e4b33;
+  box-shadow: 0 0 0 1px #8e4b33;
+  color: #1d2327;
 }
-.soul-dash-ops__n {
-  font-size: 18px;
+.soul-dash-kpi__n {
+  font-size: 22px;
   font-weight: 700;
-  min-width: 2ch;
-  text-align: right;
+  line-height: 1.1;
+}
+.soul-dash-kpi__l {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #646970;
+}
+.soul-dash-kpi--overdue.has-alert {
+  border-color: #d63638;
+  background: #fcf0f1;
+}
+.soul-dash-kpi--overdue.has-alert .soul-dash-kpi__n {
+  color: #d63638;
+}
+.soul-dash-kpi--await.has-alert .soul-dash-kpi__n {
+  color: #dba617;
+}
+.soul-dash-empty {
+  margin: 8px 0 0;
+  color: #646970;
+}
+.soul-dash-prio {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.soul-dash-prio--overdue {
+  background: #d63638;
+  color: #fff;
+}
+.soul-dash-prio--awaiting {
+  background: #f0c930;
+  color: #1d2327;
+}
+.soul-dash-prio--today {
+  background: #e2e4e7;
+  color: #1d2327;
+}
+.soul-dash-row--overdue td {
+  background: #fff8f8;
 }
 .soul-dash-rev {
   display: grid;
@@ -447,16 +591,22 @@ body.post-type-soul_order.edit-php .tablenav.top {
   font-size: 16px;
   font-weight: 600;
 }
+.soul-dash-table-wrap {
+  overflow-x: auto;
+  margin-top: 4px;
+}
 .soul-dash-recent {
   width: 100%;
   border-collapse: collapse;
+  min-width: 480px;
 }
 .soul-dash-recent th,
 .soul-dash-recent td {
   padding: 8px 6px;
   text-align: left;
   border-bottom: 1px solid #f0f0f1;
-  vertical-align: top;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 .soul-dash-recent th {
   font-size: 11px;
@@ -468,6 +618,35 @@ body.post-type-soul_order.edit-php .tablenav.top {
   display: block;
   font-size: 12px;
   color: #646970;
+}
+.soul-dash-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 8px;
+  flex-wrap: wrap;
+}
+.soul-dash-chart-head__title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #646970;
+}
+.soul-dash-chart-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+.soul-dash-chart-toggle .button.is-active {
+  background: #1d2327;
+  border-color: #1d2327;
+  color: #fff;
+}
+.soul-dash-chart-wrap {
+  position: relative;
+  height: 220px;
+  margin-bottom: 4px;
 }
 .soul-dash-footer {
   margin: 12px 0 0;

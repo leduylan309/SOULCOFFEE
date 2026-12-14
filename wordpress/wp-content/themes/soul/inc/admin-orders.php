@@ -132,11 +132,29 @@ add_filter(
 			'soul_pay_status' => __( 'Thu tiền', 'soul' ),
 			'soul_cod'        => __( 'COD', 'soul' ),
 			'soul_assign'     => __( 'Xử lý', 'soul' ),
-			'soul_files'      => __( 'File', 'soul' ),
 			'soul_total'      => __( 'Tổng', 'soul' ),
-			'date'            => __( 'Ngày', 'soul' ),
+			'date'            => __( 'Ngày đặt', 'soul' ),
 		];
 	}
+);
+
+/** Date column: orders are placed, not “Published”. */
+add_filter(
+	'post_date_column_status',
+	static function ( $status, $post ) {
+		if ( ! $post instanceof \WP_Post || $post->post_type !== 'soul_order' ) {
+			return $status;
+		}
+		if ( $post->post_status === 'publish' ) {
+			return __( 'Đặt đơn', 'soul' );
+		}
+		if ( $post->post_status === 'trash' ) {
+			return __( 'Đã xoá', 'soul' );
+		}
+		return __( 'Ngày đặt', 'soul' );
+	},
+	10,
+	2
 );
 
 add_action(
@@ -157,16 +175,29 @@ add_action(
 				if ( ! is_array( $c ) ) {
 					$c = [];
 				}
-				$name  = (string) ( $c['name'] ?? '' );
-				$phone = (string) ( $c['phone'] ?? '' );
-				$email = (string) ( $c['email'] ?? '' );
-				echo '<div class="soul-order-cust">';
-				echo '<strong>' . esc_html( $name ) . '</strong>';
-				if ( $phone !== '' ) {
-					echo '<br><a href="tel:' . esc_attr( preg_replace( '/\s+/', '', $phone ) ?? '' ) . '">' . esc_html( $phone ) . '</a>';
+				$name      = (string) ( $c['name'] ?? '' );
+				$email_key = strtolower( sanitize_email( (string) ( $c['email'] ?? '' ) ) );
+				$crm_url   = $email_key !== ''
+					? admin_url( 'edit.php?post_type=soul_order&page=soul-customers&email=' . rawurlencode( $email_key ) )
+					: '';
+				$has_acct  = false;
+				if ( $email_key !== '' && function_exists( 'soul_crm_get_profile_by_email' ) ) {
+					$prof     = soul_crm_get_profile_by_email( $email_key );
+					$has_acct = is_array( $prof ) && ! empty( $prof['has_account'] );
 				}
-				if ( $email !== '' ) {
-					echo '<br><a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>';
+				echo '<div class="soul-order-cust">';
+				if ( $crm_url !== '' && $name !== '' ) {
+					printf(
+						'<strong><a class="soul-order-cust__crm" href="%s" title="%s">%s</a></strong>',
+						esc_url( $crm_url ),
+						esc_attr__( 'Xem CRM khách hàng', 'soul' ),
+						esc_html( $name )
+					);
+				} else {
+					echo '<strong>' . esc_html( $name !== '' ? $name : '—' ) . '</strong>';
+				}
+				if ( $has_acct ) {
+					echo ' <span class="soul-badge soul-badge--acct">' . esc_html__( 'Có TK', 'soul' ) . '</span>';
 				}
 				echo '</div>';
 				break;
@@ -206,18 +237,6 @@ add_action(
 				echo $parts !== []
 					? esc_html( implode( ' · ', $parts ) )
 					: '<span class="description">—</span>';
-				break;
-			case 'soul_files':
-				$n = count( soul_order_get_paperwork( $post_id ) );
-				if ( $n > 0 ) {
-					printf(
-						'<span class="soul-file-count" title="%s">📎 %d</span>',
-						esc_attr__( 'Paperwork đính kèm', 'soul' ),
-						$n
-					);
-				} else {
-					echo '<span class="description">—</span>';
-				}
 				break;
 			case 'soul_total':
 				echo esc_html( soul_format_money( (int) get_post_meta( $post_id, 'soul_total', true ) ) );
@@ -378,6 +397,43 @@ add_action(
 						[ 'key' => 'soul_payment_status', 'value' => 'unpaid' ],
 						[ 'key' => 'soul_payment_status', 'compare' => 'NOT EXISTS' ],
 					],
+				],
+			];
+		} elseif ( $ops === 'awaiting' || $ops === 'overdue' ) {
+			$status = 'new';
+			if ( $ops === 'overdue' ) {
+				$query->set(
+					'date_query',
+					[
+						[
+							'before'    => gmdate( 'Y-m-d H:i:s', soul_order_overdue_cutoff_ts() ),
+							'inclusive' => false,
+							'column'    => 'post_date_gmt',
+						],
+					]
+				);
+			}
+		} elseif ( $ops === 'new_today' ) {
+			$query->set(
+				'date_query',
+				[
+					[
+						'after'     => wp_date( 'Y-m-d 00:00:00' ),
+						'inclusive' => true,
+						'column'    => 'post_date',
+					],
+				]
+			);
+			$meta_query[] = [
+				'relation' => 'OR',
+				[
+					'key'     => 'soul_status',
+					'value'   => 'cancelled',
+					'compare' => '!=',
+				],
+				[
+					'key'     => 'soul_status',
+					'compare' => 'NOT EXISTS',
 				],
 			];
 		}
@@ -923,6 +979,9 @@ function soul_render_order_metabox( WP_Post $post ): void {
 							if ( function_exists( 'soul_crm_echo_lifecycle_badge' ) ) {
 								echo ' ';
 								soul_crm_echo_lifecycle_badge( (string) ( $crm['lifecycle'] ?? 'new' ) );
+							}
+							if ( ! empty( $crm['has_account'] ) ) {
+								echo ' <span class="soul-badge soul-badge--acct">' . esc_html__( 'Có TK', 'soul' ) . '</span>';
 							}
 							?>
 							<div class="soul-crm-tags-cell" style="margin-top:8px;">

@@ -398,9 +398,16 @@ function soul_order_paperwork_type_label( string $mime, string $url = '' ): stri
 }
 
 /**
- * Ops queue counts for “Cần xử lý” tiles.
+ * Unix cutoff for “overdue” = Chờ xác nhận older than 24 hours.
+ */
+function soul_order_overdue_cutoff_ts(): int {
+	return time() - DAY_IN_SECONDS;
+}
+
+/**
+ * Ops queue counts for “Cần xử lý” tiles / dashboard.
  *
- * @return array{unpaid:int,undelivered:int,shipping:int,cod_pending:int,cancelled:int}
+ * @return array{unpaid:int,undelivered:int,shipping:int,cod_pending:int,cancelled:int,new_today:int,awaiting:int,overdue:int}
  */
 function soul_order_ops_counts(): array {
 	$out = [
@@ -409,8 +416,13 @@ function soul_order_ops_counts(): array {
 		'shipping'    => 0,
 		'cod_pending' => 0,
 		'cancelled'   => 0,
+		'new_today'   => 0,
+		'awaiting'    => 0,
+		'overdue'     => 0,
 	];
-	$q = new WP_Query(
+	$today   = wp_date( 'Y-m-d' );
+	$cutoff  = soul_order_overdue_cutoff_ts();
+	$q       = new WP_Query(
 		[
 			'post_type'      => 'soul_order',
 			'post_status'    => 'publish',
@@ -422,9 +434,20 @@ function soul_order_ops_counts(): array {
 	foreach ( $q->posts as $pid ) {
 		$pid    = (int) $pid;
 		$status = soul_order_get_status( $pid );
+		$day    = get_the_date( 'Y-m-d', $pid );
+		if ( $day === $today && $status !== 'cancelled' ) {
+			$out['new_today']++;
+		}
 		if ( $status === 'cancelled' ) {
 			$out['cancelled']++;
 			continue;
+		}
+		if ( $status === 'new' ) {
+			$out['awaiting']++;
+			$ts = (int) get_post_timestamp( $pid );
+			if ( $ts > 0 && $ts < $cutoff ) {
+				$out['overdue']++;
+			}
 		}
 		if ( soul_order_get_payment_status( $pid ) === 'unpaid' ) {
 			$out['unpaid']++;
@@ -437,6 +460,74 @@ function soul_order_ops_counts(): array {
 		}
 		if ( soul_order_get_cod_status( $pid ) === 'pending' ) {
 			$out['cod_pending']++;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Priority order IDs for dashboard: overdue → awaiting → new today.
+ *
+ * @return list<array{id:int,priority:string,age_hours:int}>
+ */
+function soul_order_dash_priority_rows( int $limit = 8 ): array {
+	$limit  = max( 1, $limit );
+	$cutoff = soul_order_overdue_cutoff_ts();
+	$today  = wp_date( 'Y-m-d' );
+	$overdue = [];
+	$awaiting = [];
+	$today_rows = [];
+
+	$q = new WP_Query(
+		[
+			'post_type'      => 'soul_order',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+			'orderby'        => 'date',
+			'order'          => 'ASC',
+		]
+	);
+
+	foreach ( $q->posts as $pid ) {
+		$pid    = (int) $pid;
+		$status = soul_order_get_status( $pid );
+		$ts     = (int) get_post_timestamp( $pid );
+		$age_h  = $ts > 0 ? (int) floor( ( time() - $ts ) / HOUR_IN_SECONDS ) : 0;
+		$day    = get_the_date( 'Y-m-d', $pid );
+
+		if ( $status === 'new' && $ts > 0 && $ts < $cutoff ) {
+			$overdue[] = [ 'id' => $pid, 'priority' => 'overdue', 'age_hours' => $age_h, 'ts' => $ts ];
+			continue;
+		}
+		if ( $status === 'new' ) {
+			$awaiting[] = [ 'id' => $pid, 'priority' => 'awaiting', 'age_hours' => $age_h, 'ts' => $ts ];
+			continue;
+		}
+		if ( $day === $today && $status !== 'cancelled' ) {
+			$today_rows[] = [ 'id' => $pid, 'priority' => 'today', 'age_hours' => $age_h, 'ts' => $ts ];
+		}
+	}
+
+	usort( $overdue, static fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
+	usort( $awaiting, static fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
+	usort( $today_rows, static fn( $a, $b ) => $b['ts'] <=> $a['ts'] );
+
+	$seen = [];
+	$out  = [];
+	foreach ( array_merge( $overdue, $awaiting, $today_rows ) as $row ) {
+		if ( isset( $seen[ $row['id'] ] ) ) {
+			continue;
+		}
+		$seen[ $row['id'] ] = true;
+		$out[]              = [
+			'id'        => $row['id'],
+			'priority'  => $row['priority'],
+			'age_hours' => $row['age_hours'],
+		];
+		if ( count( $out ) >= $limit ) {
+			break;
 		}
 	}
 	return $out;
@@ -494,31 +585,42 @@ function soul_order_store_options(): array {
 }
 
 /**
- * Revenue stats for KPI / chart.
+ * Revenue stats for KPI / chart (day 30d + month 12m series).
  *
- * @return array{today:array{count:int,revenue:int,paid:int},d7:array{count:int,revenue:int,paid:int},d30:array{count:int,revenue:int,paid:int},chart:array{labels:list<string>,revenue:list<int>,paid:list<int>}}
+ * @return array{
+ *   today:array{count:int,revenue:int,paid:int},
+ *   d7:array{count:int,revenue:int,paid:int},
+ *   d30:array{count:int,revenue:int,paid:int},
+ *   chart:array{labels:list<string>,revenue:list<int>,paid:list<int>},
+ *   chart_day:array{labels:list<string>,revenue:list<int>,paid:list<int>},
+ *   chart_month:array{labels:list<string>,revenue:list<int>,paid:list<int>}
+ * }
  */
 function soul_order_revenue_stats(): array {
 	$empty = [ 'count' => 0, 'revenue' => 0, 'paid' => 0 ];
-	$out   = [
-		'today' => $empty,
-		'd7'    => $empty,
-		'd30'   => $empty,
-		'chart' => [
-			'labels'  => [],
-			'revenue' => [],
-			'paid'    => [],
-		],
+	$series_empty = [
+		'labels'  => [],
+		'revenue' => [],
+		'paid'    => [],
+	];
+	$out = [
+		'today'       => $empty,
+		'd7'          => $empty,
+		'd30'         => $empty,
+		'chart'       => $series_empty,
+		'chart_day'   => $series_empty,
+		'chart_month' => $series_empty,
 	];
 
-	$q = new WP_Query(
+	$after_month = wp_date( 'Y-m-01', strtotime( '-11 months' ) );
+	$q           = new WP_Query(
 		[
 			'post_type'      => 'soul_order',
 			'post_status'    => 'publish',
 			'posts_per_page' => -1,
 			'date_query'     => [
 				[
-					'after'     => wp_date( 'Y-m-d', strtotime( '-29 days' ) ),
+					'after'     => $after_month,
 					'inclusive' => true,
 				],
 			],
@@ -531,11 +633,19 @@ function soul_order_revenue_stats(): array {
 	for ( $i = 29; $i >= 0; $i-- ) {
 		$key            = wp_date( 'Y-m-d', strtotime( '-' . $i . ' days' ) );
 		$by_day[ $key ] = [ 'revenue' => 0, 'paid' => 0 ];
-		$out['chart']['labels'][] = wp_date( 'd/m', strtotime( $key ) );
+		$out['chart_day']['labels'][] = wp_date( 'd/m', strtotime( $key ) );
 	}
 
-	$today = wp_date( 'Y-m-d' );
-	$d7    = wp_date( 'Y-m-d', strtotime( '-6 days' ) );
+	$by_month = [];
+	for ( $i = 11; $i >= 0; $i-- ) {
+		$key              = wp_date( 'Y-m', strtotime( 'first day of -' . $i . ' month' ) );
+		$by_month[ $key ] = [ 'revenue' => 0, 'paid' => 0 ];
+		$out['chart_month']['labels'][] = wp_date( 'm/Y', strtotime( $key . '-01' ) );
+	}
+
+	$today     = wp_date( 'Y-m-d' );
+	$d7        = wp_date( 'Y-m-d', strtotime( '-6 days' ) );
+	$d30_start = wp_date( 'Y-m-d', strtotime( '-29 days' ) );
 
 	foreach ( $q->posts as $pid ) {
 		$pid    = (int) $pid;
@@ -543,18 +653,30 @@ function soul_order_revenue_stats(): array {
 		if ( $status === 'cancelled' ) {
 			continue;
 		}
-		$total  = (int) get_post_meta( $pid, 'soul_total', true );
-		$paid   = soul_order_get_payment_status( $pid ) === 'paid';
-		$day    = get_the_date( 'Y-m-d', $pid );
+		$total = (int) get_post_meta( $pid, 'soul_total', true );
+		$paid  = soul_order_get_payment_status( $pid ) === 'paid';
+		$day   = get_the_date( 'Y-m-d', $pid );
+		$ym    = get_the_date( 'Y-m', $pid );
+
 		if ( isset( $by_day[ $day ] ) ) {
 			$by_day[ $day ]['revenue'] += $total;
 			if ( $paid ) {
 				$by_day[ $day ]['paid'] += $total;
 			}
 		}
-		$bucket = null;
+		if ( isset( $by_month[ $ym ] ) ) {
+			$by_month[ $ym ]['revenue'] += $total;
+			if ( $paid ) {
+				$by_month[ $ym ]['paid'] += $total;
+			}
+		}
+
 		if ( $day === $today ) {
-			$bucket = 'today';
+			$out['today']['count']++;
+			$out['today']['revenue'] += $total;
+			if ( $paid ) {
+				$out['today']['paid'] += $total;
+			}
 		}
 		if ( $day >= $d7 ) {
 			$out['d7']['count']++;
@@ -563,24 +685,26 @@ function soul_order_revenue_stats(): array {
 				$out['d7']['paid'] += $total;
 			}
 		}
-		$out['d30']['count']++;
-		$out['d30']['revenue'] += $total;
-		if ( $paid ) {
-			$out['d30']['paid'] += $total;
-		}
-		if ( $bucket === 'today' ) {
-			$out['today']['count']++;
-			$out['today']['revenue'] += $total;
+		if ( $day >= $d30_start ) {
+			$out['d30']['count']++;
+			$out['d30']['revenue'] += $total;
 			if ( $paid ) {
-				$out['today']['paid'] += $total;
+				$out['d30']['paid'] += $total;
 			}
 		}
 	}
 
 	foreach ( $by_day as $row ) {
-		$out['chart']['revenue'][] = $row['revenue'];
-		$out['chart']['paid'][]    = $row['paid'];
+		$out['chart_day']['revenue'][] = $row['revenue'];
+		$out['chart_day']['paid'][]    = $row['paid'];
 	}
+	foreach ( $by_month as $row ) {
+		$out['chart_month']['revenue'][] = $row['revenue'];
+		$out['chart_month']['paid'][]    = $row['paid'];
+	}
+
+	// Back-compat for order list chart (30 ngày).
+	$out['chart'] = $out['chart_day'];
 
 	return $out;
 }

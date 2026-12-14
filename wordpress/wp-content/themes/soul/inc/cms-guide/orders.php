@@ -75,11 +75,12 @@ soul_guide_step(
 	'4. CRM khách hàng',
 	'',
 	[
-		'Đơn hàng → submenu <strong>Khách hàng</strong>.',
-		'Lọc theo hạng Bronze/Silver/Gold, vòng đời, tag, tỉnh, đang nợ.',
-		'Mở chi tiết khách xem LTV / AOV / lịch sử đơn; Xuất CSV nếu cần.',
+		'Đơn hàng → submenu <strong>Khách hàng</strong>. Lọc hạng LTV / vòng đời / tag / tỉnh / đang nợ; xuất CSV.',
+		'Chi tiết khách: <strong>sửa liên hệ</strong>, <strong>tags thủ công</strong> (thêm/bỏ tick), <strong>ghi chú nội bộ</strong>.',
+		'<strong>Tài khoản khách (CRM)</strong>: tạo / đặt mật khẩu / gửi recover / vô hiệu — <em>không</em> dùng Users WordPress (`wp_users`).',
+		'Signals (Đang nợ, COD…) vẫn tự động từ đơn. Settings → Security → reCAPTCHA: bật từng method auth_* khi production.',
 	],
-	'Bạn theo dõi được khách theo phân loại tự động từ đơn.',
+	'CRM đủ sửa hồ sơ + quản lý đăng nhập khách tách khỏi WP Users.',
 	'',
 	'orders-04-crm.png',
 	[]

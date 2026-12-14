@@ -5,7 +5,8 @@
 import { cart } from '../services/cart.js';
 import { getRecaptchaToken } from '../services/recaptcha.js';
 
-const AUTH = ['login', 'register', 'recover'];
+const AUTH = ['login', 'register', 'recover', 'reset'];
+const PW_MIN = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneOk = (v) => /^0\d{9}$/.test(String(v || '').replace(/[\s.\-]/g, '').replace(/^\+84/, '0'));
 
@@ -25,7 +26,7 @@ const T = {
     req: 'Vui lòng điền thông tin này.',
     badEmail: 'Email chưa đúng định dạng.',
     badPhone: 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.',
-    shortPw: 'Mật khẩu cần ít nhất 8 ký tự.',
+    shortPw: 'Mật khẩu cần ít nhất 10 ký tự.',
     mismatch: 'Mật khẩu nhập lại không khớp.',
     mustAgree: 'Vui lòng đồng ý để tiếp tục.',
     wrong: 'Email hoặc mật khẩu không đúng.',
@@ -92,7 +93,7 @@ const T = {
     req: 'This field is required.',
     badEmail: 'Please enter a valid email.',
     badPhone: 'Phone must be 10 digits starting with 0.',
-    shortPw: 'Use at least 8 characters.',
+    shortPw: 'Use at least 10 characters.',
     mismatch: 'Passwords don’t match.',
     mustAgree: 'Please agree to continue.',
     wrong: 'Incorrect email or password.',
@@ -296,7 +297,7 @@ export default function initAccount() {
   function applyAuthChrome(kind) {
     const tt = t();
     const tabs = root.querySelector('[data-acc-tabs]');
-    if (tabs) tabs.hidden = kind === 'recover';
+    if (tabs) tabs.hidden = kind === 'recover' || kind === 'reset';
     root.querySelectorAll('[data-acc-tab]').forEach((tab) => {
       const on = tab.getAttribute('data-acc-tab') === kind;
       tab.classList.toggle('is-on', on);
@@ -306,6 +307,7 @@ export default function initAccount() {
       login: [tt.loginTitle, tt.loginIntro],
       register: [tt.registerTitle, tt.registerIntro],
       recover: [tt.recoverTitle, tt.recoverIntro],
+      reset: [tt.recoverTitle, tt.shortPw],
     };
     const [title, intro] = titles[kind] || titles.login;
     const h = root.querySelector('[data-acc-auth-title]');
@@ -714,7 +716,7 @@ export default function initAccount() {
       showErr(form, 'phone', tt.badPhone);
       bad = true;
     }
-    if (password.length < 8) {
+    if (password.length < PW_MIN) {
       showErr(form, 'password', tt.shortPw);
       bad = true;
     }
@@ -937,7 +939,7 @@ export default function initAccount() {
       showErr(form, 'current', tt.req);
       bad = true;
     }
-    if (password.length < 8) {
+    if (password.length < PW_MIN) {
       showErr(form, 'password', tt.shortPw);
       bad = true;
     }
@@ -947,9 +949,10 @@ export default function initAccount() {
     }
     if (bad) return;
     try {
+      const recaptchaToken = await getRecaptchaToken('password_change');
       await rest('account/password', {
         method: 'POST',
-        body: JSON.stringify({ current, password }),
+        body: JSON.stringify({ current, password, recaptchaToken }),
       });
       form.reset();
       showNotice(noticeDash, tt.pwSaved, 'ok');
@@ -1000,9 +1003,63 @@ export default function initAccount() {
     route();
   });
 
+  const resetForm = root.querySelector('[data-acc-form="reset"]');
+  resetForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const tt = t();
+    clearErrors(form);
+    const token = form.token.value || '';
+    const password = form.password.value;
+    const password2 = form.password2.value;
+    let bad = false;
+    if (!token) {
+      const alert = form.querySelector('[data-acc-form-err]');
+      if (alert) {
+        alert.textContent = tt.wrong;
+        alert.hidden = false;
+      }
+      return;
+    }
+    if (password.length < PW_MIN) {
+      showErr(form, 'password', tt.shortPw);
+      bad = true;
+    }
+    if (password2 !== password || !password2) {
+      showErr(form, 'password2', tt.mismatch);
+      bad = true;
+    }
+    if (bad) return;
+    try {
+      const recaptchaToken = await getRecaptchaToken('reset');
+      const data = await rest('auth/reset', {
+        method: 'POST',
+        body: JSON.stringify({ token, password, recaptchaToken }),
+      });
+      user = data.user || null;
+      orders = data.orders || [];
+      history.replaceState(null, '', location.pathname);
+      if (user) {
+        pendingNotice = { text: tt.welcome, tone: 'ok' };
+        route();
+      }
+    } catch (err) {
+      const alert = form.querySelector('[data-acc-form-err]');
+      if (alert) {
+        alert.textContent = err.message || tt.wrong;
+        alert.hidden = false;
+      }
+    }
+  });
+
   refreshMe()
     .then(() => {
-      // After login cookie, refresh nonce if possible via localized SoulTheme — keep as-is.
+      const params = new URLSearchParams(location.search);
+      const resetTok = params.get('reset') || '';
+      if (resetTok && resetForm) {
+        resetForm.token.value = resetTok.replace(/[^a-f0-9]/gi, '');
+        history.replaceState(null, '', '#reset');
+      }
       route();
     })
     .catch(() => {

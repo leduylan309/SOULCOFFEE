@@ -15,6 +15,27 @@
   grid-column: 1 / -1;
 }
 
+.soul-specs {
+  margin: 0 0 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dcdcde;
+}
+.soul-specs__heading {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.soul-specs-table {
+  margin: 8px 0 10px;
+}
+.soul-specs-table th,
+.soul-specs-table td {
+  vertical-align: middle;
+}
+.soul-spec-row__actions {
+  width: 56px;
+  white-space: nowrap;
+}
+
 /* Product gallery Media picker */
 .soul-product-gallery__label {
   display: block;

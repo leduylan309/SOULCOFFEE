@@ -154,8 +154,20 @@ while (have_posts()) :
 				<div class="s-shop-pdp__intro">
 					<p class="s-shop-pdp__meta">
 						<span class="s-shop-pdp__meta-kind"><?php echo esc_html($kind); ?></span>
-						<?php if ($code === 'gb') : ?>
-							<span class="s-shop-pdp__meta-crop"><?php echo esc_html(soul_t(['vi'=>'New crop 25/26','en'=>'New crop 25/26'])); ?></span>
+						<?php
+						$crop_label = trim((string) ($meta['crop_label'] ?? ''));
+						if ($crop_label === '') {
+							$season_meta = trim((string) ($meta['season'] ?? ''));
+							if ($season_meta !== '') {
+								$crop_label = 'New crop ' . $season_meta;
+							}
+						}
+						if ($code === 'gb' && $crop_label === '') {
+							$crop_label = soul_t(['vi' => 'New crop 25/26', 'en' => 'New crop 25/26']);
+						}
+						if ($code === 'gb' && $crop_label !== '') :
+							?>
+							<span class="s-shop-pdp__meta-crop"><?php echo esc_html($crop_label); ?></span>
 						<?php endif; ?>
 					</p>
 					<h1 class="s-shop-pdp__title" id="pd-h"><?php the_title(); ?></h1>

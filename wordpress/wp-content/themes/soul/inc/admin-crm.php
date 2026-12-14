@@ -263,10 +263,45 @@ function soul_crm_aggregate_customers(): array {
 	}
 
 	foreach ( $out as $email => $row ) {
-		$out[ $email ] = soul_crm_classify_customer( $row );
+		$out[ $email ] = soul_crm_overlay_profile( soul_crm_classify_customer( $row ) );
 	}
 
 	return $out;
+}
+
+/**
+ * Overlay durable CRM profile (contact, manual tags, account flags) onto aggregate row.
+ *
+ * @param array<string,mixed> $c
+ * @return array<string,mixed>
+ */
+function soul_crm_overlay_profile( array $c ): array {
+	$email = strtolower( (string) ( $c['email'] ?? '' ) );
+	$c['manual_tags'] = [];
+	$c['has_account'] = false;
+	$c['account_enabled'] = false;
+	$c['profile_id'] = 0;
+	if ( $email === '' || ! function_exists( 'soul_crm_get_profile_by_email' ) ) {
+		return $c;
+	}
+	$prof = soul_crm_get_profile_by_email( $email );
+	if ( ! $prof ) {
+		return $c;
+	}
+	$c['profile_id'] = (int) ( $prof['id'] ?? 0 );
+	foreach ( [ 'name', 'phone', 'address', 'province', 'ward', 'city', 'country' ] as $key ) {
+		$val = trim( (string) ( $prof[ $key ] ?? '' ) );
+		if ( $val !== '' ) {
+			$c[ $key ] = $val;
+		}
+	}
+	$manual = is_array( $prof['manual_tags'] ?? null ) ? $prof['manual_tags'] : [];
+	$c['manual_tags'] = array_values( array_map( 'strval', $manual ) );
+	$c['has_account'] = ! empty( $prof['has_account'] );
+	$c['account_enabled'] = ! empty( $prof['account_enabled'] );
+	// Merge display tags: auto + manual (manual prefixed visually via echo).
+	$c['tags'] = array_values( array_unique( array_merge( (array) ( $c['tags'] ?? [] ), $c['manual_tags'] ) ) );
+	return $c;
 }
 
 /**
@@ -340,23 +375,30 @@ function soul_crm_echo_lifecycle_badge( string $life ): void {
 }
 
 /**
- * @param list<string> $tags
+ * @param list<string> $tags Auto + optional manual mixed.
+ * @param list<string> $manual_tags
  */
-function soul_crm_echo_tags( array $tags ): void {
-	$map = soul_crm_tag_labels();
-	if ( $tags === [] ) {
-		echo '<span class="description">—</span>';
-		return;
-	}
+function soul_crm_echo_tags( array $tags, array $manual_tags = [] ): void {
+	$map    = soul_crm_tag_labels();
+	$manual = array_fill_keys( array_map( 'strval', $manual_tags ), true );
+	$shown  = false;
 	foreach ( $tags as $tag ) {
-		if ( ! isset( $map[ $tag ] ) ) {
+		$tag = (string) $tag;
+		if ( $tag === '' ) {
 			continue;
 		}
+		$is_manual = isset( $manual[ $tag ] ) || ! isset( $map[ $tag ] );
+		$label     = $map[ $tag ] ?? $tag;
+		$class     = $is_manual ? 'soul-badge soul-badge--tag soul-badge--tag-manual' : 'soul-badge soul-badge--tag soul-badge--tag-' . sanitize_html_class( $tag );
 		printf(
-			'<span class="soul-badge soul-badge--tag soul-badge--tag-%s">%s</span> ',
-			esc_attr( $tag ),
-			esc_html( $map[ $tag ] )
+			'<span class="%s">%s</span> ',
+			esc_attr( $class ),
+			esc_html( $label )
 		);
+		$shown = true;
+	}
+	if ( ! $shown ) {
+		echo '<span class="description">—</span>';
 	}
 }
 
@@ -444,11 +486,12 @@ function soul_crm_apply_filters( array $customers ): array {
 			array_filter( $customers, static fn( array $c ): bool => ( $c['lifecycle'] ?? '' ) === $life )
 		);
 	}
-	if ( $tag !== '' && isset( soul_crm_tag_labels()[ $tag ] ) ) {
+	if ( $tag !== '' ) {
 		$customers = array_values(
 			array_filter(
 				$customers,
 				static fn( array $c ): bool => in_array( $tag, (array) ( $c['tags'] ?? [] ), true )
+					|| in_array( $tag, (array) ( $c['manual_tags'] ?? [] ), true )
 			)
 		);
 	}
@@ -524,6 +567,8 @@ function soul_crm_export_csv(): void {
 			'tier',
 			'lifecycle',
 			'tags',
+			'manual_tags',
+			'has_account',
 			'preferred_payment',
 			'preferred_shipping',
 			'first_order_at',
@@ -548,6 +593,8 @@ function soul_crm_export_csv(): void {
 				$c['tier'] ?? '',
 				$c['lifecycle'] ?? '',
 				implode( '|', (array) ( $c['tags'] ?? [] ) ),
+				implode( '|', (array) ( $c['manual_tags'] ?? [] ) ),
+				! empty( $c['has_account'] ) ? '1' : '0',
 				$c['preferred_payment'] ?? '',
 				$c['preferred_shipping'] ?? '',
 				$c['first_order_at'] ?? '',
@@ -612,7 +659,7 @@ function soul_crm_render_page(): void {
 		<h1 class="wp-heading-inline"><?php esc_html_e( 'Khách hàng', 'soul' ); ?></h1>
 		<a class="page-title-action" href="<?php echo esc_url( $csv_url ); ?>"><?php esc_html_e( 'Xuất CSV', 'soul' ); ?></a>
 		<hr class="wp-header-end">
-		<p class="description"><?php esc_html_e( 'Phân loại tự động từ đơn hàng (hạng LTV, vòng đời, tag hành vi). Không tạo hồ sơ riêng / không tag tay.', 'soul' ); ?></p>
+		<p class="description"><?php esc_html_e( 'LTV / vòng đời / signals tự động từ đơn. Hồ sơ CRM: sửa liên hệ, tags thủ công, ghi chú, tài khoản khách (tách khỏi Users WP).', 'soul' ); ?></p>
 
 		<div class="soul-crm-summary">
 			<a class="soul-crm-summary__tile<?php echo ( $tier === '' && $life === '' && $tag === '' && ! $debt ) ? ' is-current' : ''; ?>" href="<?php echo esc_url( $base ); ?>">
@@ -657,6 +704,15 @@ function soul_crm_render_page(): void {
 				<option value=""><?php esc_html_e( 'Mọi tag', 'soul' ); ?></option>
 				<?php foreach ( soul_crm_tag_labels() as $slug => $label ) : ?>
 					<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $tag, $slug ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+				<?php
+				$manual_opts = function_exists( 'soul_crm_all_manual_tags' ) ? soul_crm_all_manual_tags() : [];
+				foreach ( $manual_opts as $mtag ) :
+					if ( isset( soul_crm_tag_labels()[ $mtag ] ) ) {
+						continue;
+					}
+					?>
+					<option value="<?php echo esc_attr( $mtag ); ?>" <?php selected( $tag, $mtag ); ?>><?php echo esc_html( $mtag ); ?> (<?php esc_html_e( 'thủ công', 'soul' ); ?>)</option>
 				<?php endforeach; ?>
 			</select>
 			<select name="soul_crm_province">
@@ -711,6 +767,9 @@ function soul_crm_render_page(): void {
 					<tr>
 						<td>
 							<strong><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $c['name'] !== '' ? $c['name'] : $c['email'] ); ?></a></strong>
+							<?php if ( ! empty( $c['has_account'] ) ) : ?>
+								<br><span class="soul-badge soul-badge--acct"><?php esc_html_e( 'Có TK', 'soul' ); ?></span>
+							<?php endif; ?>
 						</td>
 						<td>
 							<a href="mailto:<?php echo esc_attr( $c['email'] ); ?>"><?php echo esc_html( $c['email'] ); ?></a>
@@ -720,7 +779,7 @@ function soul_crm_render_page(): void {
 						</td>
 						<td><?php soul_crm_echo_tier_badge( (string) ( $c['tier'] ?? 'bronze' ) ); ?></td>
 						<td><?php soul_crm_echo_lifecycle_badge( (string) ( $c['lifecycle'] ?? 'new' ) ); ?></td>
-						<td class="soul-crm-tags-cell"><?php soul_crm_echo_tags( (array) ( $c['tags'] ?? [] ) ); ?></td>
+						<td class="soul-crm-tags-cell"><?php soul_crm_echo_tags( (array) ( $c['tags'] ?? [] ), (array) ( $c['manual_tags'] ?? [] ) ); ?></td>
 						<td><?php echo esc_html( (string) (int) $c['order_count'] ); ?></td>
 						<td><?php echo esc_html( soul_format_money( (int) $c['revenue'] ) ); ?></td>
 						<td><?php echo esc_html( soul_format_money( (int) ( $c['aov'] ?? 0 ) ) ); ?></td>
@@ -746,9 +805,119 @@ function soul_crm_render_page(): void {
 	<?php
 }
 
+/**
+ * Handle CRM detail POST (contact / tags / notes / account).
+ */
+add_action(
+	'admin_init',
+	static function (): void {
+		if ( empty( $_POST['soul_crm_action'] ) || empty( $_POST['soul_crm_email'] ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		check_admin_referer( 'soul_crm_profile', 'soul_crm_profile_nonce' );
+
+		$email  = strtolower( sanitize_email( wp_unslash( (string) $_POST['soul_crm_email'] ) ) );
+		$action = sanitize_key( wp_unslash( (string) $_POST['soul_crm_action'] ) );
+		if ( ! is_email( $email ) || ! function_exists( 'soul_crm_ensure_profile' ) ) {
+			return;
+		}
+		$pid = soul_crm_ensure_profile( $email, sanitize_text_field( wp_unslash( (string) ( $_POST['soul_name'] ?? '' ) ) ) );
+		if ( $pid <= 0 ) {
+			add_settings_error( 'soul_crm', 'soul_crm_fail', __( 'Không tạo được hồ sơ CRM.', 'soul' ), 'error' );
+			return;
+		}
+
+		$redirect = add_query_arg(
+			[
+				'post_type' => 'soul_order',
+				'page'      => 'soul-customers',
+				'email'     => $email,
+			],
+			admin_url( 'edit.php' )
+		);
+
+		if ( $action === 'save_contact' ) {
+			soul_crm_save_profile_contact(
+				$pid,
+				[
+					'name'     => (string) ( $_POST['soul_name'] ?? '' ),
+					'phone'    => (string) ( $_POST['soul_phone'] ?? '' ),
+					'address'  => (string) ( $_POST['soul_address'] ?? '' ),
+					'province' => (string) ( $_POST['soul_province'] ?? '' ),
+					'ward'     => (string) ( $_POST['soul_ward'] ?? '' ),
+					'city'     => (string) ( $_POST['soul_city'] ?? '' ),
+					'country'  => (string) ( $_POST['soul_country'] ?? '' ),
+				]
+			);
+			add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã lưu liên hệ.', 'soul' ), 'success' );
+		} elseif ( $action === 'save_tags' ) {
+			$raw = isset( $_POST['soul_manual_tags'] ) ? wp_unslash( (string) $_POST['soul_manual_tags'] ) : '';
+			$parts = preg_split( '/[\s,]+/', $raw ) ?: [];
+			$existing = isset( $_POST['soul_manual_tag'] ) && is_array( $_POST['soul_manual_tag'] )
+				? array_map( 'strval', wp_unslash( $_POST['soul_manual_tag'] ) )
+				: [];
+			$merged = array_merge( $existing, $parts );
+			soul_crm_set_manual_tags( $pid, $merged );
+			add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã cập nhật tags thủ công.', 'soul' ), 'success' );
+		} elseif ( $action === 'add_note' ) {
+			$user = wp_get_current_user();
+			soul_crm_append_note( $pid, (string) ( $_POST['soul_note'] ?? '' ), $user->user_login ?: $user->display_name );
+			add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã thêm ghi chú.', 'soul' ), 'success' );
+		} elseif ( $action === 'account_create' || $action === 'account_set_password' ) {
+			$pw  = (string) ( $_POST['soul_account_password'] ?? '' );
+			$pw2 = (string) ( $_POST['soul_account_password2'] ?? '' );
+			if ( $pw !== $pw2 ) {
+				add_settings_error( 'soul_crm', 'soul_crm_pw', __( 'Mật khẩu nhập lại không khớp.', 'soul' ), 'error' );
+			} else {
+				$res = soul_crm_account_set_password( $pid, $pw, true );
+				if ( is_wp_error( $res ) ) {
+					add_settings_error( 'soul_crm', 'soul_crm_pw', $res->get_error_message(), 'error' );
+				} else {
+					$user = wp_get_current_user();
+					soul_crm_append_note(
+						$pid,
+						sprintf(
+							/* translators: 1: admin login 2: datetime */
+							__( 'Admin đặt lại mật khẩu — %1$s — %2$s', 'soul' ),
+							$user->user_login ?: 'admin',
+							wp_date( 'Y-m-d H:i' )
+						),
+						$user->user_login ?: 'admin'
+					);
+					add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã lưu mật khẩu tài khoản khách (CRM).', 'soul' ), 'success' );
+				}
+			}
+		} elseif ( $action === 'account_send_reset' ) {
+			$token = soul_crm_account_create_reset( $pid );
+			if ( $token === '' ) {
+				add_settings_error( 'soul_crm', 'soul_crm_reset', __( 'Chưa có tài khoản hoặc đang bị vô hiệu.', 'soul' ), 'error' );
+			} else {
+				soul_crm_send_reset_email( $email, $token );
+				add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã gửi email đặt lại mật khẩu (nếu mail server OK).', 'soul' ), 'success' );
+			}
+		} elseif ( $action === 'account_enable' ) {
+			soul_crm_account_set_enabled( $pid, true );
+			add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã bật đăng nhập.', 'soul' ), 'success' );
+		} elseif ( $action === 'account_disable' ) {
+			soul_crm_account_set_enabled( $pid, false );
+			add_settings_error( 'soul_crm', 'soul_crm_ok', __( 'Đã vô hiệu đăng nhập.', 'soul' ), 'success' );
+		}
+
+		set_transient( 'settings_errors', get_settings_errors( 'soul_crm' ), 30 );
+		wp_safe_redirect( $redirect );
+		exit;
+	},
+	5
+);
+
 function soul_crm_render_detail( string $email ): void {
 	$c    = soul_crm_get_customer( $email );
 	$base = admin_url( 'edit.php?post_type=soul_order&page=soul-customers' );
+	$prof = function_exists( 'soul_crm_get_profile_by_email' ) ? soul_crm_get_profile_by_email( $email ) : null;
+	settings_errors( 'soul_crm' );
 	?>
 	<div class="wrap soul-crm-wrap">
 		<p><a href="<?php echo esc_url( $base ); ?>">&larr; <?php esc_html_e( 'Tất cả khách hàng', 'soul' ); ?></a></p>
@@ -758,13 +927,17 @@ function soul_crm_render_detail( string $email ): void {
 			<?php
 			return;
 		endif;
+		$manual = (array) ( $c['manual_tags'] ?? [] );
 		?>
 		<h1>
 			<?php echo esc_html( $c['name'] !== '' ? $c['name'] : $c['email'] ); ?>
 			<?php soul_crm_echo_tier_badge( (string) ( $c['tier'] ?? 'bronze' ) ); ?>
 			<?php soul_crm_echo_lifecycle_badge( (string) ( $c['lifecycle'] ?? 'new' ) ); ?>
+			<?php if ( ! empty( $c['has_account'] ) ) : ?>
+				<span class="soul-badge soul-badge--acct"><?php esc_html_e( 'Có TK', 'soul' ); ?></span>
+			<?php endif; ?>
 		</h1>
-		<div class="soul-crm-tags-cell" style="margin:8px 0 16px;"><?php soul_crm_echo_tags( (array) ( $c['tags'] ?? [] ) ); ?></div>
+		<div class="soul-crm-tags-cell" style="margin:8px 0 16px;"><?php soul_crm_echo_tags( (array) ( $c['tags'] ?? [] ), $manual ); ?></div>
 
 		<div class="soul-crm-detail-kpis">
 			<div class="soul-order-kpi">
@@ -786,27 +959,48 @@ function soul_crm_render_detail( string $email ): void {
 			</div>
 		</div>
 
-		<div class="soul-crm-detail-grid">
+		<div class="soul-crm-detail-grid soul-crm-detail-grid--forms">
 			<section class="soul-order-card">
 				<h3><?php esc_html_e( 'Liên hệ', 'soul' ); ?></h3>
-				<p><a href="mailto:<?php echo esc_attr( $c['email'] ); ?>"><?php echo esc_html( $c['email'] ); ?></a></p>
-				<?php if ( $c['phone'] !== '' ) : ?>
-					<p><a href="tel:<?php echo esc_attr( preg_replace( '/\s+/', '', $c['phone'] ) ?? '' ); ?>"><?php echo esc_html( $c['phone'] ); ?></a></p>
-				<?php endif; ?>
-				<?php if ( ! empty( $c['address'] ) ) : ?>
-					<p><?php echo esc_html( (string) $c['address'] ); ?></p>
-				<?php endif; ?>
-				<p class="description"><?php
-				$geo = array_filter( [ (string) ( $c['province'] ?? '' ), (string) ( $c['city'] ?? '' ), (string) ( $c['country'] ?? '' ) ] );
-				echo $geo !== [] ? esc_html( implode( ' · ', $geo ) ) : esc_html__( 'Chưa có địa bàn', 'soul' );
-				?></p>
+				<form method="post" class="soul-crm-form">
+					<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+					<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+					<input type="hidden" name="soul_crm_action" value="save_contact">
+					<p><label><?php esc_html_e( 'Email', 'soul' ); ?><br>
+						<input type="email" class="regular-text" value="<?php echo esc_attr( $email ); ?>" readonly></label></p>
+					<p><label><?php esc_html_e( 'Họ tên', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_name" value="<?php echo esc_attr( (string) ( $c['name'] ?? '' ) ); ?>"></label></p>
+					<p><label><?php esc_html_e( 'SĐT', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_phone" value="<?php echo esc_attr( (string) ( $c['phone'] ?? '' ) ); ?>"></label></p>
+					<p><label><?php esc_html_e( 'Địa chỉ', 'soul' ); ?><br>
+						<input type="text" class="large-text" name="soul_address" value="<?php echo esc_attr( (string) ( $c['address'] ?? '' ) ); ?>"></label></p>
+					<p><label><?php esc_html_e( 'Phường/xã', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_ward" value="<?php echo esc_attr( (string) ( $c['ward'] ?? '' ) ); ?>"></label></p>
+					<p><label><?php esc_html_e( 'Tỉnh/TP', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_province" value="<?php echo esc_attr( (string) ( $c['province'] ?? '' ) ); ?>"></label></p>
+					<p><label><?php esc_html_e( 'Thành phố', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_city" value="<?php echo esc_attr( (string) ( $c['city'] ?? '' ) ); ?>"></label></p>
+					<p><label><?php esc_html_e( 'Quốc gia', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_country" value="<?php echo esc_attr( (string) ( $c['country'] ?? '' ) ); ?>"></label></p>
+					<?php submit_button( __( 'Lưu liên hệ', 'soul' ), 'primary', 'submit', false ); ?>
+				</form>
 			</section>
 
 			<section class="soul-order-card">
-				<h3><?php esc_html_e( 'Phân loại', 'soul' ); ?></h3>
+				<h3><?php esc_html_e( 'Phân loại (tự động)', 'soul' ); ?></h3>
 				<p><?php esc_html_e( 'Hạng LTV', 'soul' ); ?>: <?php soul_crm_echo_tier_badge( (string) ( $c['tier'] ?? 'bronze' ) ); ?></p>
 				<p><?php esc_html_e( 'Vòng đời', 'soul' ); ?>: <?php soul_crm_echo_lifecycle_badge( (string) ( $c['lifecycle'] ?? 'new' ) ); ?></p>
-				<p><?php esc_html_e( 'Tags', 'soul' ); ?>: <?php soul_crm_echo_tags( (array) ( $c['tags'] ?? [] ) ); ?></p>
+				<p><?php esc_html_e( 'Signals', 'soul' ); ?>:
+					<?php
+					$auto_only = array_values(
+						array_filter(
+							(array) ( $c['tags'] ?? [] ),
+							static fn( $t ) => isset( soul_crm_tag_labels()[ (string) $t ] )
+						)
+					);
+					soul_crm_echo_tags( $auto_only, [] );
+					?>
+				</p>
 				<p><?php esc_html_e( 'PTTT ưa dùng', 'soul' ); ?>:
 					<?php
 					$pp = (string) ( $c['preferred_payment'] ?? '' );
@@ -823,6 +1017,108 @@ function soul_crm_render_detail( string $email ): void {
 					<?php esc_html_e( 'Đơn đầu', 'soul' ); ?>: <?php echo esc_html( (string) ( $c['first_order_at'] ?? '—' ) ); ?>
 					· <?php esc_html_e( 'Gần nhất', 'soul' ); ?>: <?php echo esc_html( (string) ( $c['last_order_at'] ?? '—' ) ); ?>
 				</p>
+
+				<hr>
+				<h3><?php esc_html_e( 'Tags thủ công', 'soul' ); ?></h3>
+				<form method="post" class="soul-crm-form">
+					<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+					<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+					<input type="hidden" name="soul_crm_action" value="save_tags">
+					<div class="soul-crm-manual-tags">
+						<?php foreach ( $manual as $mt ) : ?>
+							<label class="soul-crm-manual-tag">
+								<input type="checkbox" name="soul_manual_tag[]" value="<?php echo esc_attr( $mt ); ?>" checked>
+								<?php echo esc_html( $mt ); ?>
+							</label>
+						<?php endforeach; ?>
+					</div>
+					<p><label><?php esc_html_e( 'Thêm tag (cách nhau bởi dấu phẩy hoặc khoảng trắng)', 'soul' ); ?><br>
+						<input type="text" class="regular-text" name="soul_manual_tags" placeholder="vip, wholesale"></label></p>
+					<p class="description"><?php esc_html_e( 'Bỏ tick để xoá tag khi lưu.', 'soul' ); ?></p>
+					<?php submit_button( __( 'Lưu tags', 'soul' ), 'secondary', 'submit', false ); ?>
+				</form>
+			</section>
+
+			<section class="soul-order-card">
+				<h3><?php esc_html_e( 'Ghi chú nội bộ', 'soul' ); ?></h3>
+				<ul class="soul-crm-notes">
+					<?php
+					$notes = is_array( $prof['notes'] ?? null ) ? $prof['notes'] : [];
+					if ( $notes === [] ) :
+						?>
+						<li class="description"><?php esc_html_e( 'Chưa có ghi chú.', 'soul' ); ?></li>
+					<?php else : ?>
+						<?php foreach ( array_reverse( $notes ) as $note ) : ?>
+							<?php if ( ! is_array( $note ) ) { continue; } ?>
+							<li>
+								<strong><?php echo esc_html( (string) ( $note['author'] ?? '' ) ); ?></strong>
+								<span class="description"><?php echo esc_html( (string) ( $note['at'] ?? '' ) ); ?></span>
+								<div><?php echo esc_html( (string) ( $note['text'] ?? '' ) ); ?></div>
+							</li>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</ul>
+				<form method="post" class="soul-crm-form">
+					<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+					<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+					<input type="hidden" name="soul_crm_action" value="add_note">
+					<p><textarea name="soul_note" class="large-text" rows="3" required></textarea></p>
+					<?php submit_button( __( 'Thêm ghi chú', 'soul' ), 'secondary', 'submit', false ); ?>
+				</form>
+			</section>
+
+			<section class="soul-order-card">
+				<h3><?php esc_html_e( 'Tài khoản khách (CRM)', 'soul' ); ?></h3>
+				<p class="description"><?php esc_html_e( 'Tách khỏi Users WordPress. Mật khẩu tối thiểu 10 ký tự.', 'soul' ); ?></p>
+				<?php if ( empty( $c['has_account'] ) ) : ?>
+					<p><em><?php esc_html_e( 'Chưa có tài khoản đăng nhập.', 'soul' ); ?></em></p>
+					<form method="post" class="soul-crm-form">
+						<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+						<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+						<input type="hidden" name="soul_crm_action" value="account_create">
+						<p><label><?php esc_html_e( 'Mật khẩu tạm', 'soul' ); ?><br>
+							<input type="password" name="soul_account_password" class="regular-text" autocomplete="new-password" minlength="10" required></label></p>
+						<p><label><?php esc_html_e( 'Nhập lại', 'soul' ); ?><br>
+							<input type="password" name="soul_account_password2" class="regular-text" autocomplete="new-password" minlength="10" required></label></p>
+						<?php submit_button( __( 'Tạo tài khoản', 'soul' ), 'primary', 'submit', false ); ?>
+					</form>
+				<?php else : ?>
+					<p>
+						<?php esc_html_e( 'Trạng thái', 'soul' ); ?>:
+						<?php echo ! empty( $c['account_enabled'] ) ? esc_html__( 'Đang bật', 'soul' ) : esc_html__( 'Đã vô hiệu', 'soul' ); ?>
+					</p>
+					<form method="post" class="soul-crm-form" style="margin-bottom:12px;">
+						<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+						<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+						<input type="hidden" name="soul_crm_action" value="account_set_password">
+						<p><label><?php esc_html_e( 'Đặt mật khẩu mới', 'soul' ); ?><br>
+							<input type="password" name="soul_account_password" class="regular-text" autocomplete="new-password" minlength="10" required></label></p>
+						<p><label><?php esc_html_e( 'Nhập lại', 'soul' ); ?><br>
+							<input type="password" name="soul_account_password2" class="regular-text" autocomplete="new-password" minlength="10" required></label></p>
+						<?php submit_button( __( 'Lưu mật khẩu', 'soul' ), 'secondary', 'submit', false ); ?>
+					</form>
+					<form method="post" style="display:inline-block;margin-right:8px;">
+						<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+						<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+						<input type="hidden" name="soul_crm_action" value="account_send_reset">
+						<?php submit_button( __( 'Gửi link recover', 'soul' ), 'secondary', 'submit', false ); ?>
+					</form>
+					<?php if ( ! empty( $c['account_enabled'] ) ) : ?>
+						<form method="post" style="display:inline-block;">
+							<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+							<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+							<input type="hidden" name="soul_crm_action" value="account_disable">
+							<?php submit_button( __( 'Vô hiệu hoá', 'soul' ), 'delete', 'submit', false ); ?>
+						</form>
+					<?php else : ?>
+						<form method="post" style="display:inline-block;">
+							<?php wp_nonce_field( 'soul_crm_profile', 'soul_crm_profile_nonce' ); ?>
+							<input type="hidden" name="soul_crm_email" value="<?php echo esc_attr( $email ); ?>">
+							<input type="hidden" name="soul_crm_action" value="account_enable">
+							<?php submit_button( __( 'Bật lại', 'soul' ), 'primary', 'submit', false ); ?>
+						</form>
+					<?php endif; ?>
+				<?php endif; ?>
 			</section>
 		</div>
 

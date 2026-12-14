@@ -454,9 +454,29 @@ function soul_shop_product_pick_info(int $post_id): array {
 		}
 	}
 
-	$facts = soul_shop_parse_meta_chain($meta['meta_chain']);
-	if ($meta['notes'] !== '') {
-		$facts[] = [__('Hương vị', 'soul'), $meta['notes']];
+	$from_specs = function_exists( 'soul_product_specs_from_meta' )
+		? soul_product_specs_from_meta( $post_id )
+		: [];
+	if ( $from_specs !== [] ) {
+		$facts = $from_specs;
+		if ( $meta['notes'] !== '' ) {
+			$has_notes = false;
+			foreach ( $facts as $row ) {
+				$lab = mb_strtolower( (string) ( $row[0] ?? '' ) );
+				if ( str_contains( $lab, 'hương vị' ) || str_contains( $lab, 'tasting' ) ) {
+					$has_notes = true;
+					break;
+				}
+			}
+			if ( ! $has_notes ) {
+				$facts[] = [ __( 'Hương vị', 'soul' ), $meta['notes'] ];
+			}
+		}
+	} else {
+		$facts = soul_shop_parse_meta_chain( $meta['meta_chain'] );
+		if ( $meta['notes'] !== '' ) {
+			$facts[] = [ __( 'Hương vị', 'soul' ), $meta['notes'] ];
+		}
 	}
 
 	return [
@@ -466,33 +486,60 @@ function soul_shop_product_pick_info(int $post_id): array {
 }
 
 /**
- * PDP specs list (SoT pd.specs) — structured rows for front.
+ * Legacy compose for PDP specs (when soul_specs empty).
  *
  * @return list<array{0:string,1:string}>
  */
-function soul_shop_product_specs(int $post_id): array {
-	$meta = soul_get_product_meta($post_id);
-	$code = soul_shop_product_kind_code($post_id);
-	$kind = soul_shop_product_kind($post_id);
-	$is_cof = in_array($code, ['sf', 'rs', 'ho', 'nn', 'gb'], true);
+function soul_shop_product_specs_compose( int $post_id ): array {
+	$meta   = soul_get_product_meta( $post_id );
+	$code   = soul_shop_product_kind_code( $post_id );
+	$kind   = soul_shop_product_kind( $post_id );
+	$is_cof = in_array( $code, [ 'sf', 'rs', 'ho', 'nn', 'gb' ], true );
 
 	$specs = [
-		[__('Loại', 'soul'), $kind],
+		[ __( 'Loại', 'soul' ), $kind ],
 	];
-	foreach (soul_shop_parse_meta_chain($meta['meta_chain']) as $row) {
+	foreach ( soul_shop_parse_meta_chain( $meta['meta_chain'] ) as $row ) {
 		$specs[] = $row;
 	}
-	if ($is_cof) {
-		$specs[] = [__('Độ cao vùng trồng', 'soul'), __('Đang cập nhật', 'soul')];
-		$specs[] = [__('Mùa vụ', 'soul'), '25/26'];
+	if ( $is_cof ) {
+		$elevation = trim( (string) ( $meta['elevation'] ?? '' ) );
+		$season    = trim( (string) ( $meta['season'] ?? '' ) );
+		$specs[]   = [
+			__( 'Độ cao vùng trồng', 'soul' ),
+			$elevation !== '' ? $elevation : __( 'Đang cập nhật', 'soul' ),
+		];
+		$specs[] = [
+			__( 'Mùa vụ', 'soul' ),
+			$season !== '' ? $season : '25/26',
+		];
 	}
-	if ($meta['notes'] !== '') {
-		$specs[] = [__('Hương vị', 'soul'), $meta['notes']];
+	if ( $meta['notes'] !== '' ) {
+		$specs[] = [ __( 'Hương vị', 'soul' ), $meta['notes'] ];
 	}
-	if ($is_cof && $code !== 'nn') {
-		$specs[] = [__('Farmer / Nhà sản xuất', 'soul'), 'Soul Fine Robusta'];
+	$farmer = trim( (string) ( $meta['farmer'] ?? '' ) );
+	if ( $farmer !== '' ) {
+		$specs[] = [ __( 'Farmer / Nhà sản xuất', 'soul' ), $farmer ];
+	} elseif ( $is_cof && $code !== 'nn' ) {
+		$specs[] = [ __( 'Farmer / Nhà sản xuất', 'soul' ), 'Soul Fine Robusta' ];
 	}
 	return $specs;
+}
+
+/**
+ * PDP specs list (SoT pd.specs) — structured rows for front.
+ * Prefer Commerce soul_specs repeater; fall back to legacy compose.
+ *
+ * @return list<array{0:string,1:string}>
+ */
+function soul_shop_product_specs( int $post_id ): array {
+	if ( function_exists( 'soul_product_specs_from_meta' ) ) {
+		$from_meta = soul_product_specs_from_meta( $post_id );
+		if ( $from_meta !== [] ) {
+			return $from_meta;
+		}
+	}
+	return soul_shop_product_specs_compose( $post_id );
 }
 
 /**

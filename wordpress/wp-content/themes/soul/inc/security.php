@@ -1,6 +1,6 @@
 <?php
 /**
- * Light harden: honeypot + REST throttle for public forms.
+ * Light harden: honeypot + REST throttle + auth-specific limits.
  *
  * @package Soul
  */
@@ -48,6 +48,20 @@ add_filter('wp_kses_allowed_html', static function (array $tags, string $context
 /**
  * @return true|\WP_Error
  */
+function soul_rest_rate_limit(string $bucket, int $max, int $window_seconds) {
+	$ip  = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : '0';
+	$key = 'soul_rl_' . md5($ip . '|' . $bucket);
+	$n   = (int) get_transient($key);
+	if ($n >= $max) {
+		return new \WP_Error('soul_rate', __('Too many requests. Try again later.', 'soul'), ['status' => 429]);
+	}
+	set_transient($key, $n + 1, $window_seconds);
+	return true;
+}
+
+/**
+ * @return true|\WP_Error
+ */
 function soul_rest_guard(\WP_REST_Request $request) {
 	$hp = (string) ($request->get_param('website') ?? '');
 	if ($hp === '') {
@@ -67,14 +81,19 @@ function soul_rest_guard(\WP_REST_Request $request) {
 		}
 	}
 
-	$ip  = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '0';
-	$key = 'soul_rl_' . md5($ip . '|' . $request->get_route());
-	$n   = (int) get_transient($key);
-	if ($n >= 12) {
-		return new \WP_Error('soul_rate', __('Too many requests. Try again later.', 'soul'), ['status' => 429]);
+	$route = $request->get_route();
+	$window = 15 * MINUTE_IN_SECONDS;
+
+	// Auth-specific stricter IP limits.
+	if ($route === '/soul/v1/auth/login') {
+		return soul_rest_rate_limit('auth_login', 20, $window);
 	}
-	set_transient($key, $n + 1, 10 * MINUTE_IN_SECONDS);
-	return true;
+	if (in_array($route, ['/soul/v1/auth/register', '/soul/v1/auth/recover', '/soul/v1/auth/reset'], true)) {
+		return soul_rest_rate_limit('auth_' . md5($route), 5, $window);
+	}
+
+	// Default public form throttle.
+	return soul_rest_rate_limit($route, 12, 10 * MINUTE_IN_SECONDS);
 }
 
 add_filter('rest_pre_dispatch', static function ($result, $server, $request) {
@@ -90,8 +109,8 @@ add_filter('rest_pre_dispatch', static function ($result, $server, $request) {
 		'/soul/v1/auth/login',
 		'/soul/v1/auth/register',
 		'/soul/v1/auth/recover',
+		'/soul/v1/auth/reset',
 	];
-	// Prefix match for account mutating routes.
 	$guarded_prefix = [
 		'/soul/v1/account/',
 	];

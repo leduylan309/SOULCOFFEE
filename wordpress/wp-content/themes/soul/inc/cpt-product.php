@@ -137,9 +137,81 @@ function soul_product_variants_from_meta( int $post_id ): array {
 }
 
 /**
+ * Sanitize PDP specs rows from POST / JSON.
+ *
+ * @param mixed $raw
+ * @return list<array{0:string,1:string}>
+ */
+function soul_sanitize_product_specs( $raw ): array {
+	if ( ! is_array( $raw ) ) {
+		return [];
+	}
+	$out = [];
+	foreach ( $raw as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$label = sanitize_text_field( (string) ( $row['label'] ?? $row[0] ?? '' ) );
+		$value = sanitize_text_field( (string) ( $row['value'] ?? $row[1] ?? '' ) );
+		if ( $label === '' && $value === '' ) {
+			continue;
+		}
+		if ( $label === '' ) {
+			$label = $value;
+		}
+		$out[] = [ $label, $value ];
+	}
+	return $out;
+}
+
+/**
+ * Saved soul_specs rows (label + value).
+ *
+ * @return list<array{0:string,1:string}>
+ */
+function soul_product_specs_from_meta( int $post_id ): array {
+	$raw = (string) get_post_meta( $post_id, 'soul_specs', true );
+	if ( $raw === '' ) {
+		return [];
+	}
+	$decoded = json_decode( $raw, true );
+	if ( ! is_array( $decoded ) || $decoded === [] ) {
+		return [];
+	}
+	return soul_sanitize_product_specs( $decoded );
+}
+
+/**
+ * Persistable shape for soul_specs JSON.
+ *
+ * @param list<array{0:string,1:string}> $rows
+ * @return list<array{label:string,value:string}>
+ */
+function soul_product_specs_to_storage( array $rows ): array {
+	$out = [];
+	foreach ( $rows as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$label = sanitize_text_field( (string) ( $row[0] ?? '' ) );
+		$value = sanitize_text_field( (string) ( $row[1] ?? '' ) );
+		if ( $label === '' && $value === '' ) {
+			continue;
+		}
+		$out[] = [
+			'label' => $label !== '' ? $label : $value,
+			'value' => $value,
+		];
+	}
+	return $out;
+}
+
+/**
  * @return array{
  *   price:int,sku:string,in_stock:bool,quote_only:bool,notes:string,
  *   meta_chain:string,badge:string,
+ *   elevation:string,season:string,farmer:string,crop_label:string,
+ *   specs:list<array{0:string,1:string}>,
  *   variants:array<int,array{id:string,label:string,values:array<int,array{0:string,1:string,2:float}>}>
  * }
  */
@@ -152,6 +224,11 @@ function soul_get_product_meta(int $post_id): array {
 		'notes'      => (string) get_post_meta($post_id, 'soul_notes', true),
 		'meta_chain' => (string) get_post_meta($post_id, 'soul_meta_chain', true),
 		'badge'      => (string) get_post_meta($post_id, 'soul_badge', true),
+		'elevation'  => (string) get_post_meta($post_id, 'soul_elevation', true),
+		'season'     => (string) get_post_meta($post_id, 'soul_season', true),
+		'farmer'     => (string) get_post_meta($post_id, 'soul_farmer', true),
+		'crop_label' => (string) get_post_meta($post_id, 'soul_crop_label', true),
+		'specs'      => soul_product_specs_from_meta( $post_id ),
 		'variants'   => soul_product_variants_from_meta( $post_id ),
 	];
 }
@@ -204,6 +281,13 @@ add_action(
 		wp_enqueue_script(
 			'soul-admin-product-variants',
 			SOUL_URI . '/assets/js/admin-product-variants.js',
+			[],
+			SOUL_VERSION,
+			true
+		);
+		wp_enqueue_script(
+			'soul-admin-product-specs',
+			SOUL_URI . '/assets/js/admin-product-specs.js',
 			[],
 			SOUL_VERSION,
 			true
@@ -373,6 +457,30 @@ function soul_render_variant_group(int $gi, ?array $group = null): void {
 	<?php
 }
 
+/**
+ * Render one PDP specs row (Commerce repeater).
+ *
+ * @param int                          $si
+ * @param array{0?:string,1?:string}|null $row
+ */
+function soul_render_product_spec_row( int $si, ?array $row = null ): void {
+	$label = (string) ( $row[0] ?? '' );
+	$value = (string) ( $row[1] ?? '' );
+	?>
+	<tr class="soul-spec-row" data-soul-spec-row>
+		<td>
+			<input type="text" class="widefat" name="soul_specs[<?php echo esc_attr( (string) $si ); ?>][label]" value="<?php echo esc_attr( $label ); ?>" placeholder="<?php esc_attr_e( 'Nhãn (vd. Vùng trồng)', 'soul' ); ?>">
+		</td>
+		<td>
+			<input type="text" class="widefat" name="soul_specs[<?php echo esc_attr( (string) $si ); ?>][value]" value="<?php echo esc_attr( $value ); ?>" placeholder="<?php esc_attr_e( 'Giá trị', 'soul' ); ?>">
+		</td>
+		<td class="soul-spec-row__actions">
+			<button type="button" class="button-link-delete" data-soul-remove-spec><?php esc_html_e( 'Xóa', 'soul' ); ?></button>
+		</td>
+	</tr>
+	<?php
+}
+
 function soul_render_product_metabox(\WP_Post $post): void {
 	wp_nonce_field('soul_product_meta', 'soul_product_meta_nonce');
 	$m        = soul_get_product_meta((int) $post->ID);
@@ -380,6 +488,14 @@ function soul_render_product_metabox(\WP_Post $post): void {
 	if ($variants === []) {
 		// UI seed only — not written until editor clicks Update.
 		$variants = soul_product_default_variant_groups();
+	}
+	$specs = is_array( $m['specs'] ?? null ) ? $m['specs'] : [];
+	if ( $specs === [] && function_exists( 'soul_shop_product_specs_compose' ) ) {
+		// UI seed only — not written until Update.
+		$specs = soul_shop_product_specs_compose( (int) $post->ID );
+	}
+	if ( $specs === [] ) {
+		$specs = [ [ '', '' ] ];
 	}
 	?>
 	<div class="soul-product-commerce">
@@ -392,8 +508,10 @@ function soul_render_product_metabox(\WP_Post $post): void {
 				<input type="text" name="soul_badge" value="<?php echo esc_attr($m['badge']); ?>" class="widefat"></label></p>
 			<p><label><?php esc_html_e('Tasting notes', 'soul'); ?><br>
 				<input type="text" name="soul_notes" value="<?php echo esc_attr($m['notes']); ?>" class="widefat"></label></p>
-			<p class="soul-product-commerce__span2"><label><?php esc_html_e('Meta chain', 'soul'); ?><br>
-				<input type="text" name="soul_meta_chain" value="<?php echo esc_attr($m['meta_chain']); ?>" class="widefat"></label></p>
+			<p class="soul-product-commerce__span2"><label><?php esc_html_e('New crop label (intro GB)', 'soul'); ?><br>
+				<input type="text" name="soul_crop_label" value="<?php echo esc_attr($m['crop_label']); ?>" class="widefat" placeholder="New crop 25/26"></label>
+				<span class="description"><?php esc_html_e('Dòng intro dưới Loại trên PDP nhân xanh. Để trống = New crop + mùa vụ / mặc định theme.', 'soul'); ?></span>
+			</p>
 			<p><label><input type="checkbox" name="soul_in_stock" value="1" <?php checked($m['in_stock']); ?>> <?php esc_html_e('In stock', 'soul'); ?></label></p>
 			<p><label><input type="checkbox" name="soul_quote_only" value="1" <?php checked($m['quote_only']); ?>> <?php esc_html_e('Quote only (green / wholesale)', 'soul'); ?></label></p>
 			<div class="soul-product-commerce__span2 soul-product-gallery" data-soul-product-gallery>
@@ -436,6 +554,34 @@ function soul_render_product_metabox(\WP_Post $post): void {
 				<textarea name="soul_aside_blurb" class="widefat" rows="3" placeholder="<?php esc_attr_e('Đoạn ngắn theo loại rang / nhân xanh…', 'soul'); ?>"><?php echo esc_textarea((string) get_post_meta((int) $post->ID, 'soul_aside_blurb', true)); ?></textarea></label></p>
 		</div>
 
+		<div class="soul-specs" id="soul-specs-editor">
+			<h3 class="soul-specs__heading"><?php esc_html_e( 'Specs PDP', 'soul' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Mỗi dòng = một hàng trên bảng specs PDP (Nhãn / Giá trị). Thêm hoặc xóa tự do. Chưa lưu = front dùng compose cũ từ Collection + meta legacy.', 'soul' ); ?></p>
+			<input type="hidden" name="soul_specs_editor" value="1">
+			<table class="widefat striped soul-specs-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Nhãn', 'soul' ); ?></th>
+						<th><?php esc_html_e( 'Giá trị', 'soul' ); ?></th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody data-soul-specs-body>
+					<?php foreach ( $specs as $si => $spec_row ) : ?>
+						<?php soul_render_product_spec_row( (int) $si, is_array( $spec_row ) ? $spec_row : null ); ?>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+			<p>
+				<button type="button" class="button" id="soul-add-spec-row" data-soul-add-spec><?php esc_html_e( 'Thêm dòng', 'soul' ); ?></button>
+			</p>
+			<template id="soul-spec-row-tpl">
+				<table><tbody>
+					<?php soul_render_product_spec_row( 9999, [ '', '' ] ); ?>
+				</tbody></table>
+			</template>
+		</div>
+
 		<div class="soul-variants" id="soul-variants-editor">
 			<h3 class="soul-variants__heading"><?php esc_html_e('Biến thể sản phẩm', 'soul'); ?></h3>
 			<p class="description"><?php esc_html_e('Thêm nhóm (vd. Trọng lượng, Phân loại) và các giá trị. Hệ số giá nhân với Price gốc trên PDP.', 'soul'); ?></p>
@@ -475,7 +621,7 @@ add_action('save_post_soul_product', static function (int $post_id): void {
 	update_post_meta($post_id, 'soul_sku', sanitize_text_field(wp_unslash($_POST['soul_sku'] ?? '')));
 	update_post_meta($post_id, 'soul_badge', sanitize_text_field(wp_unslash($_POST['soul_badge'] ?? '')));
 	update_post_meta($post_id, 'soul_notes', sanitize_text_field(wp_unslash($_POST['soul_notes'] ?? '')));
-	update_post_meta($post_id, 'soul_meta_chain', sanitize_text_field(wp_unslash($_POST['soul_meta_chain'] ?? '')));
+	update_post_meta($post_id, 'soul_crop_label', sanitize_text_field(wp_unslash((string) ($_POST['soul_crop_label'] ?? ''))));
 	update_post_meta($post_id, 'soul_in_stock', isset($_POST['soul_in_stock']) ? '1' : '0');
 	update_post_meta($post_id, 'soul_quote_only', isset($_POST['soul_quote_only']) ? '1' : '0');
 	$gallery_raw = sanitize_text_field(wp_unslash((string) ($_POST['soul_gallery'] ?? '')));
@@ -492,6 +638,16 @@ add_action('save_post_soul_product', static function (int $post_id): void {
 		'soul_aside_blurb',
 		sanitize_textarea_field(wp_unslash((string) ($_POST['soul_aside_blurb'] ?? '')))
 	);
+
+	if ( isset( $_POST['soul_specs_editor'] ) ) {
+		$specs_raw   = isset( $_POST['soul_specs'] ) ? wp_unslash( $_POST['soul_specs'] ) : [];
+		$specs_clean = soul_sanitize_product_specs( $specs_raw );
+		update_post_meta(
+			$post_id,
+			'soul_specs',
+			wp_json_encode( soul_product_specs_to_storage( $specs_clean ), JSON_UNESCAPED_UNICODE )
+		);
+	}
 
 	$raw = isset($_POST['soul_variant_groups']) ? wp_unslash($_POST['soul_variant_groups']) : [];
 	$clean = soul_sanitize_variant_groups($raw);
