@@ -497,10 +497,18 @@ function soul_shop_product_specs(int $post_id): array {
 
 /**
  * Quick-add / PDP option groups (SoT opts()).
+ * Prefer Commerce meta soul_variants; fall back to kind defaults when unset.
  *
  * @return list<array{id:string,label:string,values:list<array{0:string,1:string,2:float}>}>
  */
 function soul_shop_product_opts(int $post_id): array {
+	if ( function_exists( 'soul_product_variants_from_meta' ) ) {
+		$from_meta = soul_product_variants_from_meta( $post_id );
+		if ( $from_meta !== [] ) {
+			return $from_meta;
+		}
+	}
+
 	$code = soul_shop_product_kind_code($post_id);
 	if ($code === 'gb') {
 		return [

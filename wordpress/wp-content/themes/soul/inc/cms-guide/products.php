@@ -92,12 +92,13 @@ soul_guide_step(
 	'5. Gallery PDP & mô tả theo loại',
 	'',
 	[
-		'Featured Image = ảnh chính. Commerce → <strong>Gallery</strong>: dán ID ảnh Media Library (cách nhau dấu phẩy) để hiện thumbs lướt trên PDP.',
+		'Featured Image = ảnh chính. Commerce → <strong>Gallery</strong>: bấm <strong>Thêm ảnh từ Media</strong> → chọn/upload nhiều ảnh; gỡ từng thumb bằng ×. PDP lướt các ảnh này (Featured luôn đứng đầu).',
 		'Ô <strong>Aside blurb</strong>: đoạn ngắn cột trái «Về sản phẩm» (riêng từng SP). Để trống sẽ dùng copy mặc định rang vs nhân xanh.',
 		'Nội dung dài (story): sửa trong editor block của đúng bản VI hoặc EN.',
-		'ATC Home/card: nếu SP có biến thể weight/grind sẽ mở modal chọn trước khi vào giỏ.',
+		'<strong>Biến thể</strong> (Commerce → Nhóm biến thể): thêm nhóm/giá trị + hệ số giá → bấm <strong>Update</strong> để lưu. Chip hiện trên PDP và modal ATC. SP chưa lưu biến thể: front dùng mặc định theo loại (rang / nhân xanh…).',
+		'ATC Home/card: nếu SP có biến thể sẽ mở modal chọn trước khi vào giỏ.',
 	],
-	'PDP có gallery + chỗ sửa blurb rõ.',
+	'PDP có gallery + biến thể + chỗ sửa blurb rõ.',
 	'',
 	'',
 	[]

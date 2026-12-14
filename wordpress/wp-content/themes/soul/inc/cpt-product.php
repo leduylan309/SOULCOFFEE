@@ -50,6 +50,93 @@ add_action('init', static function (): void {
 });
 
 /**
+ * Default variant groups for admin metabox seed (not injected into meta until Update).
+ *
+ * @return list<array{id:string,label:string,values:list<array{0:string,1:string,2:float}>}>
+ */
+function soul_product_default_variant_groups(): array {
+	return [
+		[
+			'id'     => 'w',
+			'label'  => 'Trọng lượng',
+			'values' => [
+				[ '200', '200 g', 1.0 ],
+				[ '500', '500 g', 2.3 ],
+			],
+		],
+		[
+			'id'     => 'g',
+			'label'  => 'Phân loại',
+			'values' => [
+				[ 'whole', 'Nguyên hạt', 1.0 ],
+				[ 'ground', 'Xay sẵn', 1.0 ],
+			],
+		],
+	];
+}
+
+/**
+ * Saved soul_variants with at least one value per kept group.
+ *
+ * @return list<array{id:string,label:string,values:list<array{0:string,1:string,2:float}>}>
+ */
+function soul_product_variants_from_meta( int $post_id ): array {
+	$raw = (string) get_post_meta( $post_id, 'soul_variants', true );
+	if ( $raw === '' ) {
+		return [];
+	}
+	$decoded = json_decode( $raw, true );
+	if ( ! is_array( $decoded ) || $decoded === [] ) {
+		return [];
+	}
+	$out = [];
+	foreach ( $decoded as $group ) {
+		if ( ! is_array( $group ) ) {
+			continue;
+		}
+		$id    = sanitize_key( (string) ( $group['id'] ?? '' ) );
+		$label = sanitize_text_field( (string) ( $group['label'] ?? '' ) );
+		if ( $id === '' ) {
+			continue;
+		}
+		$values = [];
+		$rows   = $group['values'] ?? [];
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$slug = sanitize_text_field( (string) ( $row[0] ?? '' ) );
+				$vl   = sanitize_text_field( (string) ( $row[1] ?? '' ) );
+				$mult = isset( $row[2] ) ? (float) $row[2] : 0.0;
+				if ( $slug === '' && $vl === '' ) {
+					continue;
+				}
+				if ( $slug === '' ) {
+					$slug = sanitize_title( $vl !== '' ? $vl : 'opt' );
+				}
+				if ( $vl === '' ) {
+					$vl = $slug;
+				}
+				if ( $mult < 0 ) {
+					$mult = 0.0;
+				}
+				$values[] = [ $slug, $vl, $mult ];
+			}
+		}
+		if ( $values === [] ) {
+			continue;
+		}
+		$out[] = [
+			'id'     => $id,
+			'label'  => $label !== '' ? $label : $id,
+			'values' => $values,
+		];
+	}
+	return $out;
+}
+
+/**
  * @return array{
  *   price:int,sku:string,in_stock:bool,quote_only:bool,notes:string,
  *   meta_chain:string,badge:string,
@@ -57,29 +144,6 @@ add_action('init', static function (): void {
  * }
  */
 function soul_get_product_meta(int $post_id): array {
-	$variants_raw = (string) get_post_meta($post_id, 'soul_variants', true);
-	$variants     = json_decode($variants_raw, true);
-	if (! is_array($variants) || $variants === []) {
-		$variants = [
-			[
-				'id'     => 'w',
-				'label'  => 'Trọng lượng',
-				'values' => [
-					['200', '200 g', 1],
-					['500', '500 g', 2.3],
-				],
-			],
-			[
-				'id'     => 'g',
-				'label'  => 'Phân loại',
-				'values' => [
-					['whole', 'Nguyên hạt', 1],
-					['ground', 'Xay sẵn', 1],
-				],
-			],
-		];
-	}
-
 	return [
 		'price'      => (int) get_post_meta($post_id, 'soul_price', true),
 		'sku'        => (string) get_post_meta($post_id, 'soul_sku', true),
@@ -88,7 +152,7 @@ function soul_get_product_meta(int $post_id): array {
 		'notes'      => (string) get_post_meta($post_id, 'soul_notes', true),
 		'meta_chain' => (string) get_post_meta($post_id, 'soul_meta_chain', true),
 		'badge'      => (string) get_post_meta($post_id, 'soul_badge', true),
-		'variants'   => $variants,
+		'variants'   => soul_product_variants_from_meta( $post_id ),
 	];
 }
 
@@ -118,6 +182,24 @@ add_action(
 			SOUL_URI . '/assets/css/admin-product.css',
 			[],
 			SOUL_VERSION
+		);
+		wp_enqueue_media();
+		wp_enqueue_script(
+			'soul-admin-product-gallery',
+			SOUL_URI . '/assets/js/admin-product-gallery.js',
+			[ 'jquery' ],
+			SOUL_VERSION,
+			true
+		);
+		wp_localize_script(
+			'soul-admin-product-gallery',
+			'soulProductGallery',
+			[
+				'title'  => __( 'Chọn ảnh gallery sản phẩm', 'soul' ),
+				'button' => __( 'Thêm vào gallery', 'soul' ),
+				'remove' => __( 'Gỡ', 'soul' ),
+				'empty'  => __( 'Chưa có ảnh phụ. Featured Image vẫn là ảnh chính trên PDP.', 'soul' ),
+			]
 		);
 		wp_enqueue_script(
 			'soul-admin-product-variants',
@@ -179,7 +261,8 @@ function soul_sanitize_variant_groups($raw): array {
 				}
 				$slug = sanitize_text_field((string) ($row['slug'] ?? ''));
 				$vl   = sanitize_text_field((string) ($row['label'] ?? ''));
-				$mult = (float) ($row['mult'] ?? 0);
+				$mult_raw = str_replace( ',', '.', (string) ( $row['mult'] ?? '0' ) );
+				$mult     = (float) $mult_raw;
 				if ($mult < 0) {
 					$mult = 0.0;
 				}
@@ -195,7 +278,8 @@ function soul_sanitize_variant_groups($raw): array {
 				$values[] = [$slug, $vl, $mult];
 			}
 		}
-		if ($values === [] && $label === '') {
+		// Drop groups with no values (empty shell after sanitize).
+		if ( $values === [] ) {
 			continue;
 		}
 		$out[] = [
@@ -294,16 +378,8 @@ function soul_render_product_metabox(\WP_Post $post): void {
 	$m        = soul_get_product_meta((int) $post->ID);
 	$variants = is_array($m['variants']) ? $m['variants'] : [];
 	if ($variants === []) {
-		$variants = [
-			[
-				'id'     => 'w',
-				'label'  => 'Trọng lượng',
-				'values' => [
-					['200', '200 g', 1],
-					['500', '500 g', 2.3],
-				],
-			],
-		];
+		// UI seed only — not written until editor clicks Update.
+		$variants = soul_product_default_variant_groups();
 	}
 	?>
 	<div class="soul-product-commerce">
@@ -320,9 +396,42 @@ function soul_render_product_metabox(\WP_Post $post): void {
 				<input type="text" name="soul_meta_chain" value="<?php echo esc_attr($m['meta_chain']); ?>" class="widefat"></label></p>
 			<p><label><input type="checkbox" name="soul_in_stock" value="1" <?php checked($m['in_stock']); ?>> <?php esc_html_e('In stock', 'soul'); ?></label></p>
 			<p><label><input type="checkbox" name="soul_quote_only" value="1" <?php checked($m['quote_only']); ?>> <?php esc_html_e('Quote only (green / wholesale)', 'soul'); ?></label></p>
-			<p class="soul-product-commerce__span2"><label><?php esc_html_e('Gallery (attachment IDs, comma-separated)', 'soul'); ?><br>
-				<input type="text" name="soul_gallery" value="<?php echo esc_attr((string) get_post_meta((int) $post->ID, 'soul_gallery', true)); ?>" class="widefat" placeholder="123,456,789"></label>
-				<span class="description"><?php esc_html_e('Ảnh chính = Featured Image. Thêm ID ảnh từ Media Library để lướt trên PDP. Featured luôn đứng đầu.', 'soul'); ?></span></p>
+			<div class="soul-product-commerce__span2 soul-product-gallery" data-soul-product-gallery>
+				<span class="soul-product-gallery__label"><?php esc_html_e( 'Gallery (ảnh phụ PDP)', 'soul' ); ?></span>
+				<?php
+				$gallery_raw = (string) get_post_meta( (int) $post->ID, 'soul_gallery', true );
+				$gallery_ids = array_values(
+					array_unique(
+						array_filter(
+							array_map( 'intval', preg_split( '/[\s,]+/', $gallery_raw ) ?: [] )
+						)
+					)
+				);
+				?>
+				<input type="hidden" name="soul_gallery" id="soul_gallery_ids" value="<?php echo esc_attr( implode( ',', $gallery_ids ) ); ?>">
+				<ul class="soul-product-gallery__list" data-soul-product-gallery-list>
+					<?php if ( $gallery_ids === [] ) : ?>
+						<li class="soul-product-gallery__empty description"><?php esc_html_e( 'Chưa có ảnh phụ. Featured Image vẫn là ảnh chính trên PDP.', 'soul' ); ?></li>
+					<?php else : ?>
+						<?php foreach ( $gallery_ids as $gid ) : ?>
+							<?php
+							$url = (string) wp_get_attachment_image_url( $gid, 'thumbnail' );
+							if ( $url === '' ) {
+								continue;
+							}
+							?>
+							<li class="soul-product-gallery__item" data-id="<?php echo esc_attr( (string) $gid ); ?>">
+								<img src="<?php echo esc_url( $url ); ?>" alt="" width="80" height="80" loading="lazy">
+								<button type="button" class="button-link-delete soul-product-gallery__remove" data-soul-product-gallery-remove aria-label="<?php esc_attr_e( 'Gỡ', 'soul' ); ?>">×</button>
+							</li>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</ul>
+				<p class="soul-product-gallery__actions">
+					<button type="button" class="button" id="soul-product-gallery-add" data-soul-product-gallery-add><?php esc_html_e( 'Thêm ảnh từ Media', 'soul' ); ?></button>
+				</p>
+				<p class="description"><?php esc_html_e( 'Ảnh chính = Featured Image (cột bên phải). Ảnh thêm ở đây hiện thumbs lướt trên PDP; Featured luôn đứng đầu.', 'soul' ); ?></p>
+			</div>
 			<p class="soul-product-commerce__span2"><label><?php esc_html_e('Aside blurb (Về sản phẩm — cột trái)', 'soul'); ?><br>
 				<textarea name="soul_aside_blurb" class="widefat" rows="3" placeholder="<?php esc_attr_e('Đoạn ngắn theo loại rang / nhân xanh…', 'soul'); ?>"><?php echo esc_textarea((string) get_post_meta((int) $post->ID, 'soul_aside_blurb', true)); ?></textarea></label></p>
 		</div>
